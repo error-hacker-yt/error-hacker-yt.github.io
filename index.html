@@ -543,6 +543,176 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* Hidden Admin Modal & Drawer */
+    .admin-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 20000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .admin-backdrop.open {
+      display: flex;
+    }
+
+    .admin-auth-box {
+      width: 100%;
+      max-width: 360px;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 22px;
+      padding: 22px 18px;
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+
+    .admin-auth-box h3 {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .admin-auth-box p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    .admin-input {
+      width: 100%;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+      margin-bottom: 10px;
+    }
+
+    .admin-panel-sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 24px;
+      padding: 18px 16px 24px;
+      box-shadow: var(--shadow-md);
+    }
+
+    .admin-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .admin-top h3 {
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .admin-close-btn {
+      border: 0.5px solid var(--border-color);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .admin-stat-card {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+
+    .admin-stat-num {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .admin-stat-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .admin-gen-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 90px;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .admin-key-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .admin-key-item {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .admin-key-code {
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .admin-key-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .admin-mini-actions {
+      display: flex;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .admin-mini-btn {
+      border: 0.5px solid var(--border-color);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -781,6 +951,65 @@
 
   </main>
 
+  <!-- Hidden Admin Modal -->
+  <div class="admin-backdrop" id="adminBackdrop">
+    <div class="admin-auth-box" id="adminAuthBox">
+      <h3>Admin Access</h3>
+      <p>Enter admin password to unlock key controls.</p>
+      <input type="password" class="admin-input" id="adminPassInput" placeholder="Password" autocomplete="off" />
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <button type="button" class="btn-primary" onclick="verifyAdminPassword()">Unlock</button>
+        <button type="button" class="btn-secondary" onclick="closeAdminModal()">Cancel</button>
+      </div>
+    </div>
+
+    <div class="admin-panel-sheet" id="adminPanelSheet" style="display: none;">
+      <div class="admin-top">
+        <h3>Admin Key Manager</h3>
+        <button type="button" class="admin-close-btn" onclick="closeAdminModal()">Close</button>
+      </div>
+
+      <div class="admin-stats-grid">
+        <div class="admin-stat-card">
+          <div class="admin-stat-num" id="statGenerated">0</div>
+          <div class="admin-stat-lbl">Total Keys Generated</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-num" id="statUsed">0</div>
+          <div class="admin-stat-lbl">Keys Used</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-num" id="statActiveSameTime">0</div>
+          <div class="admin-stat-lbl">Active at Same Time</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-num" id="statExpired">0</div>
+          <div class="admin-stat-lbl">Expired Keys</div>
+        </div>
+      </div>
+
+      <div class="selector-label">Generate Unlimited Time Key</div>
+      <div class="admin-gen-row">
+        <select class="admin-input" id="adminGameSelect" style="margin-bottom: 0;">
+          <option value="FF">Free Fire</option>
+          <option value="FFM">Free Fire Max</option>
+        </select>
+        <input type="number" class="admin-input" id="adminDurationValue" value="30" min="1" placeholder="Time" style="margin-bottom: 0;" />
+        <select class="admin-input" id="adminDurationUnit" style="margin-bottom: 0;">
+          <option value="days">Days</option>
+          <option value="hours">Hours</option>
+        </select>
+      </div>
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px;">
+        <button type="button" class="btn-primary" onclick="adminGenerateKey()">Generate Key</button>
+        <button type="button" class="btn-secondary" onclick="clearExpiredKeys()">Clean Expired</button>
+      </div>
+
+      <div class="selector-label">All Keys Info &amp; List</div>
+      <div class="admin-key-list" id="adminKeysList"></div>
+    </div>
+  </div>
+
   <!-- Bottom 3-Tab Frosted Navigation Bar -->
   <nav class="bottom-nav" aria-label="Bottom Navigation">
     <button type="button" class="nav-item active" id="nav-home" onclick="switchTab('home')">
@@ -815,6 +1044,13 @@
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
 
+    var ADMIN_PASSWORD = 'ERROR-YT-2027';
+    var ADMIN_STORAGE_KEY = 'eh_admin_keys_v1';
+    var whiteTapCount = 0;
+    var whiteTapTimer = null;
+    var lastWhiteTapTarget = null;
+    var adminRefreshTimer = null;
+
     function setTheme(mode) {
       document.documentElement.setAttribute('data-theme', mode);
       document.getElementById('btnLight').classList.toggle('active', mode === 'light');
@@ -841,6 +1077,28 @@
       selectedDuration = dur;
       document.getElementById('dur12').classList.toggle('active', dur === '12H');
       document.getElementById('dur24').classList.toggle('active', dur === '24H');
+    }
+
+    function loadKeysStore() {
+      try {
+        var raw = localStorage.getItem(ADMIN_STORAGE_KEY);
+        var parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveKeysStore(keys) {
+      try {
+        localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(keys));
+      } catch (e) {}
+    }
+
+    function recordKeyInStore(entry) {
+      var keys = loadKeysStore();
+      keys.unshift(entry);
+      saveKeysStore(keys);
     }
 
     function buildShortenerRequestUrl(destinationUrl, customAlias) {
@@ -874,9 +1132,20 @@
       var finalKey = 'ERROR-' + selectedDuration + '-' + random4;
       var gameName = selectedGame === 'FF' ? 'Free Fire' : 'Free Fire Max';
       var durLabel = selectedDuration === '12H' ? '12 Hours' : '24 Hours';
+      var hoursCount = selectedDuration === '12H' ? 12 : 24;
       var linkCount = selectedDuration === '12H' ? 1 : 2;
       var minWaitSeconds = selectedDuration === '12H' ? 180 : 300;
       var btn = document.getElementById('generateKeyBtn');
+
+      recordKeyInStore({
+        code: finalKey,
+        game: gameName,
+        durationLabel: durLabel,
+        createdAt: Date.now(),
+        expiresAt: Date.now() + hoursCount * 3600 * 1000,
+        used: false,
+        source: 'Portal'
+      });
 
       btn.disabled = true;
       btn.textContent = 'Opening Link...';
@@ -989,6 +1258,220 @@
       toastTimer = setTimeout(function() {
         toast.classList.remove('show');
       }, 2200);
+    }
+
+    /* Hidden 5-Tap Detection on White Text */
+    function isPureWhiteColor(colorStr) {
+      if (!colorStr) return false;
+      var normalized = colorStr.replace(/\s+/g, '').toLowerCase();
+      return normalized === '#fff' || normalized === '#ffffff' || normalized === 'rgb(255,255,255)' || normalized === 'rgba(255,255,255,1)';
+    }
+
+    function findWhiteTextTarget(el) {
+      var curr = el;
+      while (curr && curr !== document.body && curr !== document.documentElement) {
+        if (curr.closest && curr.closest('#adminBackdrop')) return null;
+        var hasDirectText = false;
+        for (var i = 0; i < curr.childNodes.length; i++) {
+          var node = curr.childNodes[i];
+          if (node.nodeType === 3 && node.nodeValue && node.nodeValue.trim().length > 0) {
+            hasDirectText = true;
+            break;
+          }
+        }
+        if (hasDirectText) {
+          var computed = window.getComputedStyle(curr);
+          if (isPureWhiteColor(computed.color)) {
+            return curr;
+          }
+        }
+        curr = curr.parentElement;
+      }
+      return null;
+    }
+
+    document.addEventListener('click', function(e) {
+      var whiteTarget = findWhiteTextTarget(e.target);
+      if (!whiteTarget) {
+        whiteTapCount = 0;
+        lastWhiteTapTarget = null;
+        return;
+      }
+
+      if (lastWhiteTapTarget !== whiteTarget) {
+        whiteTapCount = 0;
+        lastWhiteTapTarget = whiteTarget;
+      }
+
+      whiteTapCount += 1;
+      clearTimeout(whiteTapTimer);
+      whiteTapTimer = setTimeout(function() {
+        whiteTapCount = 0;
+        lastWhiteTapTarget = null;
+      }, 1500);
+
+      if (whiteTapCount >= 5) {
+        whiteTapCount = 0;
+        lastWhiteTapTarget = null;
+        openAdminAuth();
+      }
+    });
+
+    function openAdminAuth() {
+      document.getElementById('adminBackdrop').classList.add('open');
+      document.getElementById('adminAuthBox').style.display = 'block';
+      document.getElementById('adminPanelSheet').style.display = 'none';
+      var passInput = document.getElementById('adminPassInput');
+      passInput.value = '';
+      setTimeout(function() { passInput.focus(); }, 60);
+    }
+
+    function closeAdminModal() {
+      document.getElementById('adminBackdrop').classList.remove('open');
+      clearInterval(adminRefreshTimer);
+    }
+
+    function verifyAdminPassword() {
+      var entered = document.getElementById('adminPassInput').value.trim();
+      if (entered !== ADMIN_PASSWORD) {
+        showToast('Wrong admin password');
+        return;
+      }
+      document.getElementById('adminAuthBox').style.display = 'none';
+      document.getElementById('adminPanelSheet').style.display = 'block';
+      renderAdminPanel();
+      clearInterval(adminRefreshTimer);
+      adminRefreshTimer = setInterval(renderAdminPanel, 1000);
+    }
+
+    document.getElementById('adminPassInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') {
+        verifyAdminPassword();
+      }
+    });
+
+    function adminGenerateKey() {
+      var gameCode = document.getElementById('adminGameSelect').value;
+      var rawVal = parseInt(document.getElementById('adminDurationValue').value, 10);
+      var unit = document.getElementById('adminDurationUnit').value;
+      var amount = (!isNaN(rawVal) && rawVal > 0) ? rawVal : 1;
+
+      var hoursTotal = unit === 'days' ? amount * 24 : amount;
+      var durTag = unit === 'days' ? (amount + 'D') : (amount + 'H');
+      var durLabel = amount + ' ' + (unit === 'days' ? (amount === 1 ? 'Day' : 'Days') : (amount === 1 ? 'Hour' : 'Hours'));
+      var gameName = gameCode === 'FF' ? 'Free Fire' : 'Free Fire Max';
+
+      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      var rand = '';
+      for (var i = 0; i < 5; i++) {
+        rand += letters.charAt(Math.floor(Math.random() * letters.length));
+      }
+      var code = 'ADMIN-' + durTag + '-' + rand;
+
+      recordKeyInStore({
+        code: code,
+        game: gameName,
+        durationLabel: durLabel,
+        createdAt: Date.now(),
+        expiresAt: Date.now() + hoursTotal * 3600 * 1000,
+        used: false,
+        source: 'Admin'
+      });
+
+      renderAdminPanel();
+      showToast('Generated: ' + code);
+    }
+
+    function formatRemaining(ms) {
+      if (ms <= 0) return 'Expired';
+      var totalSec = Math.floor(ms / 1000);
+      var days = Math.floor(totalSec / 86400);
+      var hours = Math.floor((totalSec % 86400) / 3600);
+      var mins = Math.floor((totalSec % 3600) / 60);
+      if (days > 0) return days + 'd ' + hours + 'h left';
+      if (hours > 0) return hours + 'h ' + mins + 'm left';
+      return mins + 'm left';
+    }
+
+    function renderAdminPanel() {
+      var keys = loadKeysStore();
+      var now = Date.now();
+      var totalGenerated = keys.length;
+      var usedCount = 0;
+      var activeSameTimeCount = 0;
+      var expiredCount = 0;
+
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var isExpired = k.expiresAt <= now;
+        if (k.used) usedCount += 1;
+        if (isExpired) expiredCount += 1;
+        if (!isExpired && !k.used) activeSameTimeCount += 1;
+      }
+
+      document.getElementById('statGenerated').textContent = String(totalGenerated);
+      document.getElementById('statUsed').textContent = String(usedCount);
+      document.getElementById('statActiveSameTime').textContent = String(activeSameTimeCount);
+      document.getElementById('statExpired').textContent = String(expiredCount);
+
+      var listEl = document.getElementById('adminKeysList');
+      if (keys.length === 0) {
+        listEl.innerHTML = '<div class="admin-key-item"><div class="admin-key-meta">No keys generated yet.</div></div>';
+        return;
+      }
+
+      var html = '';
+      for (var j = 0; j < keys.length; j++) {
+        var item = keys[j];
+        var exp = item.expiresAt <= now;
+        var statusText = item.used ? 'USED' : (exp ? 'EXPIRED' : 'ACTIVE (' + formatRemaining(item.expiresAt - now) + ')');
+        html += '<div class="admin-key-item">' +
+          '<div style="min-width:0;">' +
+            '<div class="admin-key-code">' + item.code + '</div>' +
+            '<div class="admin-key-meta">' + item.game + ' • ' + item.durationLabel + ' • ' + statusText + '</div>' +
+          '</div>' +
+          '<div class="admin-mini-actions">' +
+            '<button type="button" class="admin-mini-btn" onclick="copyAdminKey(\'' + item.code + '\')">Copy</button>' +
+            '<button type="button" class="admin-mini-btn" onclick="toggleKeyUsed(' + j + ')">' + (item.used ? 'Unused' : 'Use') + '</button>' +
+            '<button type="button" class="admin-mini-btn" onclick="deleteAdminKey(' + j + ')">Del</button>' +
+          '</div>' +
+        '</div>';
+      }
+      listEl.innerHTML = html;
+    }
+
+    function copyAdminKey(code) {
+      fallbackCopy(code);
+    }
+
+    function toggleKeyUsed(index) {
+      var keys = loadKeysStore();
+      if (!keys[index]) return;
+      keys[index].used = !keys[index].used;
+      saveKeysStore(keys);
+      renderAdminPanel();
+    }
+
+    function deleteAdminKey(index) {
+      var keys = loadKeysStore();
+      if (!keys[index]) return;
+      keys.splice(index, 1);
+      saveKeysStore(keys);
+      renderAdminPanel();
+    }
+
+    function clearExpiredKeys() {
+      var keys = loadKeysStore();
+      var now = Date.now();
+      var kept = [];
+      for (var i = 0; i < keys.length; i++) {
+        if (keys[i].expiresAt > now && !keys[i].used) {
+          kept.push(keys[i]);
+        }
+      }
+      saveKeysStore(kept);
+      renderAdminPanel();
+      showToast('Cleaned used & expired keys');
     }
 
     checkCompletedKeyFromUrl();

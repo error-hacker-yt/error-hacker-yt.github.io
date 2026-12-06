@@ -713,13 +713,13 @@
 
         <!-- STATE 2: Unlocked Key View -->
         <div id="keyResultState" style="display: none;">
-          <h2>Your Access Key</h2>
+          <h2 id="keyResultTitle">Your Access Key</h2>
           <p class="key-desc" id="keyMetaText">Free Fire • Valid for 12 Hours</p>
 
           <div class="key-output-box" id="generatedKeyText">ERROR-12H-ABCD</div>
 
-          <div class="key-btn-stack">
-            <button type="button" class="btn-primary" onclick="copyGeneratedKey()">Copy Key</button>
+          <div class="key-btn-stack" id="keyActionStack">
+            <button type="button" class="btn-primary" id="copyKeyBtn" onclick="copyGeneratedKey()">Copy Key</button>
             <button type="button" class="btn-secondary" onclick="resetKeyMenu()">Get Again</button>
           </div>
         </div>
@@ -875,13 +875,15 @@
       var gameName = selectedGame === 'FF' ? 'Free Fire' : 'Free Fire Max';
       var durLabel = selectedDuration === '12H' ? '12 Hours' : '24 Hours';
       var linkCount = selectedDuration === '12H' ? 1 : 2;
+      var minWaitSeconds = selectedDuration === '12H' ? 180 : 300;
       var btn = document.getElementById('generateKeyBtn');
 
       btn.disabled = true;
       btn.textContent = 'Opening Link...';
 
+      var startTime = Date.now();
       var baseDest = window.location.origin && window.location.origin !== 'null'
-        ? window.location.origin + window.location.pathname + '?unlocked_key=' + encodeURIComponent(finalKey) + '&game=' + encodeURIComponent(selectedGame) + '&dur=' + encodeURIComponent(selectedDuration)
+        ? window.location.origin + window.location.pathname + '?unlocked_key=' + encodeURIComponent(finalKey) + '&game=' + encodeURIComponent(selectedGame) + '&dur=' + encodeURIComponent(selectedDuration) + '&start=' + startTime
         : 'https://errorhackeryt.example/key?code=' + encodeURIComponent(finalKey);
 
       var promises = [];
@@ -897,6 +899,8 @@
         sessionStorage.setItem('eh_pending_key', finalKey);
         sessionStorage.setItem('eh_pending_game', gameName);
         sessionStorage.setItem('eh_pending_dur', durLabel);
+        sessionStorage.setItem('eh_start_time', String(startTime));
+        sessionStorage.setItem('eh_min_seconds', String(minWaitSeconds));
         if (links.length > 1) {
           sessionStorage.setItem('eh_second_link', links[1]);
         } else {
@@ -921,16 +925,31 @@
         return;
       }
 
+      var durCode = params.get('dur') || (unlockedKey.indexOf('-24H-') !== -1 ? '24H' : '12H');
+      var minSeconds = parseInt(sessionStorage.getItem('eh_min_seconds') || (durCode === '24H' ? '300' : '180'), 10);
+      var startTime = parseInt(params.get('start') || sessionStorage.getItem('eh_start_time') || '0', 10);
+      var elapsedSeconds = startTime > 0 ? Math.floor((Date.now() - startTime) / 1000) : 0;
+
       var gameCode = params.get('game');
-      var durCode = params.get('dur');
       var gameName = sessionStorage.getItem('eh_pending_game') || (gameCode === 'FFM' ? 'Free Fire Max' : 'Free Fire');
       var durLabel = sessionStorage.getItem('eh_pending_dur') || (durCode === '24H' ? '24 Hours' : '12 Hours');
 
-      document.getElementById('generatedKeyText').textContent = unlockedKey;
-      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
       document.getElementById('keySelectState').style.display = 'none';
       document.getElementById('keyResultState').style.display = 'block';
       switchTab('key');
+
+      if (elapsedSeconds < minSeconds) {
+        document.getElementById('keyResultTitle').textContent = 'Access Denied';
+        document.getElementById('keyMetaText').textContent = gameName + ' • ' + durLabel + ' Minimum Time Required';
+        document.getElementById('generatedKeyText').textContent = "DON'T BYPASS KID";
+        document.getElementById('copyKeyBtn').style.display = 'none';
+        return;
+      }
+
+      document.getElementById('keyResultTitle').textContent = 'Your Access Key';
+      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
+      document.getElementById('generatedKeyText').textContent = unlockedKey;
+      document.getElementById('copyKeyBtn').style.display = 'flex';
     }
 
     function copyGeneratedKey() {

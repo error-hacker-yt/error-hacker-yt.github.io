@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Error Hacker YT — Official Portal</title>
+  <style>
+    :root {
+      --bg-primary: #F2F2F7;
+      --bg-secondary: #FFFFFF;
+      --bg-tertiary: #E5E5EA;
+      --text-primary: #000000;
+      --text-secondary: #6C6C70;
+      --text-tertiary: #8E8E93;
+      --border-color: rgba(0, 0, 0, 0.08);
+      --glass-bg: rgba(255, 255, 255, 0.85);
+      --accent-bg: #000000;
+      --accent-text: #FFFFFF;
+      --pill-bg: #E5E5EA;
+      --pill-active-bg: #FFFFFF;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.07);
+    }
+
+    [data-theme="dark"] {
+      --bg-primary: #000000;
+      --bg-secondary: #1C1C1E;
+      --bg-tertiary: #2C2C2E;
+      --text-primary: #FFFFFF;
+      --text-secondary: #AEAEB2;
+      --text-tertiary: #636366;
+      --border-color: rgba(255, 255, 255, 0.12);
+      --glass-bg: rgba(28, 28, 30, 0.86);
+      --accent-bg: #FFFFFF;
+      --accent-text: #000000;
+      --pill-bg: #2C2C2E;
+      --pill-active-bg: #3A3A3C;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.4);
+      --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+    }
+
+    html, body {
+      background-color: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    /* Top Navigation Bar */
+    .top-bar {
+      position: sticky;
+      top: 0;
+      z-index: 500;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 0.5px solid var(--border-color);
+      padding: calc(12px + env(safe-area-inset-top)) 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      display: inline-block;
+    }
+
+    /* Manual White/Black Theme Switcher */
+    .theme-toggle {
+      display: inline-flex;
+      background: var(--pill-bg);
+      padding: 3px;
+      border-radius: 999px;
+      border: 0.5px solid var(--border-color);
+      cursor: pointer;
+    }
+
+    .theme-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .theme-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 18px 16px calc(105px + env(safe-area-inset-bottom));
+    }
+
+    .tab-view {
+      display: none;
+      animation: fadeSlide 0.25s ease;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Stylish Hero Card (Home) */
+    .hero-card {
+      background: var(--bg-secondary);
+      border-radius: 26px;
+      padding: 24px 20px;
+      border: 0.5px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--text-primary);
+    }
+
+    .hero-header {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      margin-bottom: 18px;
+    }
+
+    .emblem-box {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .hero-info h1 {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+    }
+
+    .hero-info p {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.4;
+    }
+
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-primary {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      border: none;
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.97);
+      opacity: 0.9;
+    }
+
+    .btn-secondary {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 14px;
+      padding: 13px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.15s ease;
+    }
+
+    .btn-secondary:active {
+      transform: scale(0.97);
+    }
+
+    /* Bento Stats Row */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .bento-item {
+      background: var(--bg-secondary);
+      border-radius: 18px;
+      padding: 14px 10px;
+      text-align: center;
+      border: 0.5px solid var(--border-color);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .bento-val {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .bento-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      font-weight: 500;
+    }
+
+    /* Section Header */
+    .section-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      margin: 0 0 10px 6px;
+    }
+
+    /* iOS Grouped List */
+    .ios-group {
+      background: var(--bg-secondary);
+      border-radius: 20px;
+      border: 0.5px solid var(--border-color);
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 20px;
+    }
+
+    .ios-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      text-decoration: none;
+      color: var(--text-primary);
+      border-bottom: 0.5px solid var(--border-color);
+      transition: background-color 0.15s ease;
+    }
+
+    .ios-row:last-child {
+      border-bottom: none;
+    }
+
+    .ios-row:active {
+      background-color: var(--bg-primary);
+    }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .row-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .row-text {
+      min-width: 0;
+    }
+
+    .row-title {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .row-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .chevron {
+      color: var(--text-tertiary);
+      flex-shrink: 0;
+      margin-left: 8px;
+    }
+
+    /* Get Key View */
+    .key-card {
+      background: var(--bg-secondary);
+      border-radius: 26px;
+      padding: 28px 20px;
+      border: 0.5px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      text-align: center;
+    }
+
+    .key-emblem {
+      width: 68px;
+      height: 68px;
+      border-radius: 22px;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+    }
+
+    .key-card h2 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+    }
+
+    .key-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 6px auto 22px;
+      max-width: 280px;
+      line-height: 1.45;
+    }
+
+    .selector-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-secondary);
+      text-align: left;
+      margin: 0 0 7px 4px;
+    }
+
+    .segmented-control {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--pill-bg);
+      padding: 4px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      border: 0.5px solid var(--border-color);
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 8px;
+      border-radius: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .seg-btn.active {
+      background: var(--pill-active-bg);
+      color: var(--text-primary);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Generated Key Result State */
+    .key-output-box {
+      background: var(--bg-primary);
+      border: 1px dashed var(--text-tertiary);
+      border-radius: 16px;
+      padding: 18px 14px;
+      margin: 18px 0 20px;
+      font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text-primary);
+      user-select: all;
+    }
+
+    .key-btn-stack {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* Apks & Mod View */
+    .apk-badge {
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Bottom Frosted Tab Bar */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 9999;
+      pointer-events: auto;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 0.5px solid var(--border-color);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 0;
+      cursor: pointer;
+      transition: color 0.15s ease, transform 0.1s ease;
+    }
+
+    .nav-item:active {
+      transform: scale(0.94);
+    }
+
+    .nav-item.active {
+      color: var(--text-primary);
+    }
+
+    .nav-item span {
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      background: var(--accent-bg);
+      color: var(--accent-text);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 10000;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header with Manual White/Black Theme Toggle -->
+  <header class="top-bar">
+    <div class="brand-title">
+      <span class="brand-dot"></span>
+      <span>Error Hacker YT</span>
+    </div>
+    <div class="theme-toggle" role="group" aria-label="Theme Switcher">
+      <button type="button" class="theme-btn active" id="btnLight" onclick="setTheme('light')">White</button>
+      <button type="button" class="theme-btn" id="btnDark" onclick="setTheme('dark')">Black</button>
+    </div>
+  </header>
+
+  <!-- Toast Banner -->
+  <div class="toast" id="toast">Copied to clipboard</div>
+
+  <main class="container">
+
+    <!-- TAB 1: HOME -->
+    <section class="tab-view active" id="view-home">
+      <div class="hero-card">
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span>System Online • v4.2</span>
+        </div>
+
+        <div class="hero-header">
+          <!-- Monochrome Shield-Cube Emblem -->
+          <div class="emblem-box">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+              <path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4L12 8z"/>
+            </svg>
+          </div>
+          <div class="hero-info">
+            <h1>ERROR HACKER YT</h1>
+            <p>Official VIP Mod Hub, Instant Key Portal &amp; Exclusive Android Releases.</p>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" class="btn-primary" onclick="switchTab('key')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+            </svg>
+            <span>Get Key</span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="switchTab('apks')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+              <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Apks &amp; Mod</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bento Stats -->
+      <div class="bento-grid">
+        <div class="bento-item">
+          <div class="bento-val">99.9%</div>
+          <div class="bento-lbl">Server Uptime</div>
+        </div>
+        <div class="bento-item">
+          <div class="bento-val">Anti-Ban</div>
+          <div class="bento-lbl">Safe Bypass</div>
+        </div>
+        <div class="bento-item">
+          <div class="bento-val">24/7</div>
+          <div class="bento-lbl">Free Access</div>
+        </div>
+      </div>
+
+      <!-- Official Links (No Copy Buttons) -->
+      <div class="section-label">Official Channels &amp; Links</div>
+      <div class="ios-group">
+        <a href="https://t.me/ERROR_HACKER_YT" target="_blank" rel="noopener noreferrer" class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 2L11 13"/>
+                <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">Telegram</div>
+              <div class="row-sub">@ERROR_HACKER_YT</div>
+            </div>
+          </div>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+
+        <a href="https://t.me/+De0DFe-biBRmMTRl" target="_blank" rel="noopener noreferrer" class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 2L11 13"/>
+                <path d="M22 2l-7 20-4-9-9-4 20-7z"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">Telegram</div>
+              <div class="row-sub">@RH_HACKER_OFFICIAL</div>
+            </div>
+          </div>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+
+        <a href="https://youtube.com/@error-hacker-yt-ofc2?si=Hyh1FkwXK4qbxlln" target="_blank" rel="noopener noreferrer" class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="2" y="5" width="20" height="14" rx="4"/>
+                <polygon points="10 9 15 12 10 15 10 9" fill="currentColor"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">YouTube</div>
+              <div class="row-sub">@error-hacker-yt-ofc2</div>
+            </div>
+          </div>
+          <svg class="chevron" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="9 18 15 12 9 6"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <!-- TAB 2: GET KEY -->
+    <section class="tab-view" id="view-key">
+      <div class="key-card">
+        <div class="key-emblem">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+          </svg>
+        </div>
+
+        <!-- STATE 1: Initial Selection View -->
+        <div id="keySelectState">
+          <h2>Generate Access Key</h2>
+          <p class="key-desc">Select your game version and key validity duration below to generate an instant VIP login key.</p>
+
+          <div class="selector-label">Select Game</div>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" id="gameFF" onclick="selectGame('FF')">Free Fire</button>
+            <button type="button" class="seg-btn" id="gameFFM" onclick="selectGame('FFM')">Free Fire Max</button>
+          </div>
+
+          <div class="selector-label">Key Duration</div>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn active" id="dur12" onclick="selectDuration('12H')">Get Key 12H</button>
+            <button type="button" class="seg-btn" id="dur24" onclick="selectDuration('24H')">Get Key 24H</button>
+          </div>
+
+          <button type="button" class="btn-primary" style="width: 100%; margin-top: 8px; padding: 15px;" onclick="generateKey()">
+            Generate Key
+          </button>
+        </div>
+
+        <!-- STATE 2: Generated Key View -->
+        <div id="keyResultState" style="display: none;">
+          <h2>Your Access Key</h2>
+          <p class="key-desc" id="keyMetaText">Free Fire • Valid for 12 Hours</p>
+
+          <div class="key-output-box" id="generatedKeyText">ERROR-12H-ABCD</div>
+
+          <div class="key-btn-stack">
+            <button type="button" class="btn-primary" onclick="copyGeneratedKey()">Copy Key</button>
+            <button type="button" class="btn-secondary" onclick="resetKeyMenu()">Get Again</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: APKS & MOD -->
+    <section class="tab-view" id="view-apks">
+      <div class="section-label">Featured Releases</div>
+      <div class="ios-group">
+        <div class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
+                <path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4L12 8z"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">Error Mod Menu v4.2</div>
+              <div class="row-sub">OB Update • Anti-Ban • Key Required</div>
+            </div>
+          </div>
+          <button type="button" class="apk-badge" onclick="showToast('Preparing Error Mod Menu v4.2...')">Get</button>
+        </div>
+
+        <div class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">VIP Injector Pro v3.8</div>
+              <div class="row-sub">ESP • Headshot Config • 64-Bit</div>
+            </div>
+          </div>
+          <button type="button" class="apk-badge" onclick="showToast('Preparing VIP Injector Pro v3.8...')">Get</button>
+        </div>
+
+        <div class="ios-row">
+          <div class="row-left">
+            <div class="row-icon">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+            </div>
+            <div class="row-text">
+              <div class="row-title">Anti-Ban Patcher v2.9</div>
+              <div class="row-sub">Main ID Protection • Root &amp; Non-Root</div>
+            </div>
+          </div>
+          <button type="button" class="apk-badge" onclick="showToast('Preparing Anti-Ban Patcher v2.9...')">Get</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom 3-Tab Frosted Navigation Bar -->
+  <nav class="bottom-nav" aria-label="Bottom Navigation">
+    <button type="button" class="nav-item active" id="nav-home" onclick="switchTab('home')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      <span>Home</span>
+    </button>
+
+    <button type="button" class="nav-item" id="nav-key" onclick="switchTab('key')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/>
+      </svg>
+      <span>Get Key</span>
+    </button>
+
+    <button type="button" class="nav-item" id="nav-apks" onclick="switchTab('apks')">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+      </svg>
+      <span>Apks &amp; Mod</span>
+    </button>
+  </nav>
+
+  <script>
+    var selectedGame = 'FF';
+    var selectedDuration = '12H';
+
+    function setTheme(mode) {
+      document.documentElement.setAttribute('data-theme', mode);
+      document.getElementById('btnLight').classList.toggle('active', mode === 'light');
+      document.getElementById('btnDark').classList.toggle('active', mode === 'dark');
+    }
+
+    function switchTab(tabName) {
+      var tabs = ['home', 'key', 'apks'];
+      for (var i = 0; i < tabs.length; i++) {
+        var t = tabs[i];
+        document.getElementById('view-' + t).classList.toggle('active', t === tabName);
+        document.getElementById('nav-' + t).classList.toggle('active', t === tabName);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectGame(game) {
+      selectedGame = game;
+      document.getElementById('gameFF').classList.toggle('active', game === 'FF');
+      document.getElementById('gameFFM').classList.toggle('active', game === 'FFM');
+    }
+
+    function selectDuration(dur) {
+      selectedDuration = dur;
+      document.getElementById('dur12').classList.toggle('active', dur === '12H');
+      document.getElementById('dur24').classList.toggle('active', dur === '24H');
+    }
+
+    function generateKey() {
+      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      var random4 = '';
+      for (var i = 0; i < 4; i++) {
+        random4 += letters.charAt(Math.floor(Math.random() * letters.length));
+      }
+      var finalKey = 'ERROR-' + selectedDuration + '-' + random4;
+      var gameName = selectedGame === 'FF' ? 'Free Fire' : 'Free Fire Max';
+      var durLabel = selectedDuration === '12H' ? '12 Hours' : '24 Hours';
+
+      document.getElementById('generatedKeyText').textContent = finalKey;
+      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
+
+      document.getElementById('keySelectState').style.display = 'none';
+      document.getElementById('keyResultState').style.display = 'block';
+    }
+
+    function copyGeneratedKey() {
+      var keyText = document.getElementById('generatedKeyText').textContent;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(keyText).then(function() {
+          showToast('Key Copied: ' + keyText);
+        }).catch(function() {
+          fallbackCopy(keyText);
+        });
+      } else {
+        fallbackCopy(keyText);
+      }
+    }
+
+    function fallbackCopy(text) {
+      var temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
+      showToast('Key Copied: ' + text);
+    }
+
+    function resetKeyMenu() {
+      document.getElementById('keyResultState').style.display = 'none';
+      document.getElementById('keySelectState').style.display = 'block';
+    }
+
+    var toastTimer;
+    function showToast(msg) {
+      var toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+  </script>
+</body>
+</html>

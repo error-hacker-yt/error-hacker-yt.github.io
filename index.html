@@ -917,7 +917,7 @@
 
         <div id="keySelectState">
           <h2>Generate Access Key</h2>
-          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock to 1 device (Model + IP).</p>
+          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock automatically to 1 device (Model + IP) from C++ login.</p>
 
           <div class="selector-label">Select Game</div>
           <div class="segmented-control">
@@ -1001,8 +1001,6 @@
         <div class="admin-box-title">Key Limit &amp; Create Key</div>
         <input type="number" class="admin-input" id="maxKeysLimitInput" placeholder="Max Keys Limit (e.g. 50, 0 = Unlimited)" min="0" />
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
-        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device Model (e.g. SM-A546B)" />
-        <input type="text" class="admin-input" id="customKeyIp" placeholder="Device IP (e.g. 103.4.1.10)" />
         <select class="admin-input" id="customKeyLockMode">
           <option value="AUTO_LOCK">Extra Option: Lock 1 Device (@Model_IP)</option>
           <option value="NO_LOCK">Extra Option: Lock 1 Device (Keep Base Key)</option>
@@ -1081,6 +1079,7 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
+    var LOGIN_SYNC_URL = 'https://YOUR-WORKER-NAME.workers.dev';
     var ADMIN_USER = 'ERROR-YT-2027';
     var ADMIN_PASS = 'ERROR-YT-2027';
     var KEYS_PER_PAGE = 5;
@@ -1339,7 +1338,7 @@
     function bindDeviceToKeyEntry(entry, info) {
       entry.maxDevices = 1;
       if (!info.device_model || !info.ip) {
-        return { ok: false, reason: 'Need Both Device Model & IP' };
+        return { ok: false, reason: 'Missing Model or IP from C++ Login' };
       }
 
       var curLock = entry.activeLock || (entry.deviceRecords && entry.deviceRecords.length > 0 ? entry.deviceRecords[0] : null);
@@ -1371,10 +1370,7 @@
 
     function syncDeviceFromLoginData(loginData) {
       var info = extractLoginDeviceInfo(loginData);
-      if (!info.device_model || !info.ip) {
-        showToast('Need Both Device Model & IP');
-        return false;
-      }
+      if (!info.device_model || !info.ip) return false;
 
       var cur = loadKeys();
       var targetIdx = -1;
@@ -1391,12 +1387,11 @@
         if (targetIdx === -1) {
           var maxKeys = getMaxKeysLimit();
           if (maxKeys > 0 && cur.length >= maxKeys) {
-            showToast('Key Limit Reached (' + cur.length + '/' + maxKeys + ')');
             return false;
           }
           cur.unshift(normalizeKeyEntry({
             key: cleanKey,
-            timeLabel: '1-Device Locked',
+            timeLabel: '1-Device Locked (C++ Login)',
             devices: [],
             deviceRecords: [],
             maxDevices: 1,
@@ -1405,18 +1400,13 @@
           }));
           targetIdx = 0;
         }
-      } else if (cur.length > 0) {
-        targetIdx = 0;
       }
 
       if (targetIdx === -1) return false;
 
       var entry = normalizeKeyEntry(cur[targetIdx]);
       var res = bindDeviceToKeyEntry(entry, info);
-      if (!res.ok) {
-        showToast(res.reason);
-        return false;
-      }
+      if (!res.ok) return false;
 
       cur[targetIdx] = entry;
       saveKeys(cur);
@@ -1425,6 +1415,27 @@
     }
 
     window.syncDeviceFromLoginData = syncDeviceFromLoginData;
+
+    function pullRemoteLoginSync() {
+      if (!LOGIN_SYNC_URL || LOGIN_SYNC_URL.indexOf('YOUR-WORKER-NAME') !== -1) {
+        return Promise.resolve(false);
+      }
+      return fetch(LOGIN_SYNC_URL, { method: 'GET' })
+        .then(function(res) { return res.json(); })
+        .then(function(data) {
+          var list = Array.isArray(data) ? data : (data && Array.isArray(data.logins) ? data.logins : []);
+          var updated = false;
+          for (var i = 0; i < list.length; i++) {
+            if (syncDeviceFromLoginData(list[i])) {
+              updated = true;
+            }
+          }
+          return updated;
+        })
+        .catch(function() {
+          return false;
+        });
+    }
 
     function checkLoginDeviceParams() {
       var searchParams = new URLSearchParams(window.location.search || '');
@@ -1448,18 +1459,16 @@
         return false;
       }
 
-      var synced = syncDeviceFromLoginData(payload);
-      if (synced) {
-        showToast('Locked 1/1 (Model + IP)');
-      }
-      return synced;
+      return syncDeviceFromLoginData(payload);
     }
 
     function refreshKeysAndDevices() {
       checkLoginDeviceParams();
-      updateKeysBoxHeader();
-      renderAdminKeys();
-      showToast('Keys & Devices Refreshed');
+      pullRemoteLoginSync().then(function() {
+        updateKeysBoxHeader();
+        renderAdminKeys();
+        showToast('Keys & C++ Devices Refreshed');
+      });
     }
 
     function renderApksView() {
@@ -1713,44 +1722,6 @@
             copyToClipboard(k.key, 'Key Copied');
           };
 
-          var addDevBtn = document.createElement('button');
-          addDevBtn.type = 'button';
-          addDevBtn.className = 'mini-btn ghost';
-          addDevBtn.textContent = '+ Bind Model & IP';
-          addDevBtn.onclick = function() {
-            var cur = loadKeys();
-            var targetIdx = -1;
-            for (var j = 0; j < cur.length; j++) {
-              if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
-                targetIdx = j;
-                break;
-              }
-            }
-            if (targetIdx === -1) return;
-
-            var entry = normalizeKeyEntry(cur[targetIdx]);
-            var inModel = prompt('Enter Device Model (e.g. SM-A546B):');
-            if (inModel === null || inModel.trim() === '') return;
-            var inIp = prompt('Enter Device IP (e.g. 103.4.1.10):');
-            if (inIp === null || inIp.trim() === '') return;
-
-            var info = extractLoginDeviceInfo({
-              key: entry.key,
-              device_model: inModel.trim(),
-              ip: inIp.trim()
-            });
-
-            var res = bindDeviceToKeyEntry(entry, info);
-            if (!res.ok) {
-              showToast(res.reason);
-              return;
-            }
-            cur[targetIdx] = entry;
-            saveKeys(cur);
-            renderAdminKeys();
-            showToast(res.alreadyBound ? 'Matches Locked Model + IP' : 'Locked 1/1 (Model + IP)');
-          };
-
           var resetDevBtn = document.createElement('button');
           resetDevBtn.type = 'button';
           resetDevBtn.className = 'mini-btn ghost';
@@ -1795,7 +1766,6 @@
           };
 
           actions.appendChild(copyBtn);
-          actions.appendChild(addDevBtn);
           if (usedCount > 0) {
             actions.appendChild(resetDevBtn);
           }
@@ -1842,8 +1812,6 @@
       }
 
       var nameInput = document.getElementById('customKeyName').value.trim();
-      var modelInput = document.getElementById('customKeyDevice').value.trim();
-      var ipInput = document.getElementById('customKeyIp').value.trim();
       var lockMode = document.getElementById('customKeyLockMode').value;
       var durMode = document.getElementById('customKeyDuration').value;
       var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
@@ -1866,28 +1834,6 @@
         baseKey = 'ERROR-' + durMode + '-' + rand4;
       }
 
-      var boundDevices = [];
-      var records = [];
-      var activeLock = null;
-
-      if (modelInput && ipInput) {
-        var info = extractLoginDeviceInfo({
-          key: baseKey,
-          device_model: modelInput,
-          ip: ipInput
-        });
-        activeLock = {
-          device_model: info.device_model,
-          ip: info.ip,
-          label: info.label
-        };
-        boundDevices = [info.label];
-        records = [info];
-        if (lockMode === 'AUTO_LOCK' && info.lockTag && baseKey.indexOf('@') === -1) {
-          baseKey = baseKey + '@' + info.lockTag;
-        }
-      }
-
       var timeLabel = 'Unlimited';
       if (durMode === '12H') timeLabel = '12 Hours';
       else if (durMode === '24H') timeLabel = '24 Hours';
@@ -1896,9 +1842,9 @@
       var created = recordKey({
         key: baseKey,
         timeLabel: timeLabel,
-        devices: boundDevices,
-        deviceRecords: records,
-        activeLock: activeLock,
+        devices: [],
+        deviceRecords: [],
+        activeLock: null,
         maxDevices: 1,
         autoLockFirstDevice: lockMode === 'AUTO_LOCK',
         createdAt: Date.now()
@@ -1906,8 +1852,6 @@
 
       if (created) {
         document.getElementById('customKeyName').value = '';
-        document.getElementById('customKeyDevice').value = '';
-        document.getElementById('customKeyIp').value = '';
         document.getElementById('customKeyHours').value = '';
         showToast('Created: ' + baseKey);
       }
@@ -1922,6 +1866,9 @@
       currentKeyPage = 1;
       var maxInp = document.getElementById('maxKeysLimitInput');
       if (maxInp) maxInp.value = String(getMaxKeysLimit());
+      pullRemoteLoginSync().then(function() {
+        renderAdminKeys();
+      });
       renderAdminKeys();
       renderAdminApks();
       document.getElementById('adminModal').classList.add('open');
@@ -1981,42 +1928,14 @@
         });
     }
 
-    function fetchClientIpQuick() {
-      return fetch('https://api.ipify.org?format=json')
-        .then(function(r) { return r.json(); })
-        .then(function(d) { return d && d.ip ? String(d.ip).trim() : ''; })
-        .catch(function() { return ''; });
-    }
-
-    function showUnlockedKey(finalKey, gameName, durLabel, loginDevice) {
-      var boundDevices = [];
-      var records = [];
-      var activeLock = null;
-      var storedKey = finalKey;
-
-      if (loginDevice && loginDevice.device_model && loginDevice.ip) {
-        var info = extractLoginDeviceInfo(loginDevice);
-        if (info.device_model && info.ip) {
-          activeLock = {
-            device_model: info.device_model,
-            ip: info.ip,
-            label: info.label
-          };
-          boundDevices = [info.label];
-          records = [info];
-          if (info.lockTag && storedKey.indexOf('@') === -1) {
-            storedKey = storedKey + '@' + info.lockTag;
-          }
-        }
-      }
-
+    function showUnlockedKey(finalKey, gameName, durLabel) {
       var saved = recordKey({
-        key: storedKey,
+        key: finalKey,
         baseKey: finalKey,
         timeLabel: durLabel,
-        devices: boundDevices,
-        deviceRecords: records,
-        activeLock: activeLock,
+        devices: [],
+        deviceRecords: [],
+        activeLock: null,
         maxDevices: 1,
         autoLockFirstDevice: true,
         createdAt: Date.now()
@@ -2030,7 +1949,7 @@
       switchTab('key');
       document.getElementById('keyResultTitle').textContent = 'Your Access Key';
       document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel + ' • 1 Device (Model + IP)';
-      document.getElementById('generatedKeyText').textContent = storedKey;
+      document.getElementById('generatedKeyText').textContent = finalKey;
       document.getElementById('copyKeyBtn').style.display = 'flex';
     }
 
@@ -2079,12 +1998,9 @@
         : '';
 
       if (!canRedirect) {
-        fetchClientIpQuick().then(function(ip) {
-          btn.disabled = false;
-          btn.textContent = 'Generate Key';
-          var dev = (ip && navigator.userAgent) ? { device_model: navigator.platform || 'WebDevice', ip: ip } : null;
-          showUnlockedKey(finalKey, gameName, durLabel, dev);
-        });
+        btn.disabled = false;
+        btn.textContent = 'Generate Key';
+        showUnlockedKey(finalKey, gameName, durLabel);
         return;
       }
 
@@ -2106,11 +2022,8 @@
         var link2 = links[1] && links[1].indexOf('http') === 0 ? links[1] : '';
 
         if (!link1 && !link2) {
-          fetchClientIpQuick().then(function(ip) {
-            var dev = (ip && navigator.userAgent) ? { device_model: navigator.platform || 'WebDevice', ip: ip } : null;
-            showUnlockedKey(finalKey, gameName, durLabel, dev);
-            showToast('Key Generated');
-          });
+          showUnlockedKey(finalKey, gameName, durLabel);
+          showToast('Key Generated');
           return;
         }
 
@@ -2151,10 +2064,7 @@
 
       sessionStorage.removeItem('eh_second_link');
       sessionStorage.removeItem('eh_step2_fallback_url');
-      var devModel = params.get('device_model') || '';
-      var devIp = params.get('ip') || '';
-      var devObj = (devModel && devIp) ? { device_model: devModel, ip: devIp } : null;
-      showUnlockedKey(unlockedKey, gameName, durLabel, devObj);
+      showUnlockedKey(unlockedKey, gameName, durLabel);
       if (window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }
@@ -2208,6 +2118,7 @@
     updateKeysBoxHeader();
     checkLoginDeviceParams();
     checkCompletedKeyFromUrl();
+    pullRemoteLoginSync();
   </script>
 </body>
 </html>

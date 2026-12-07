@@ -252,6 +252,27 @@
       transform: scale(0.97);
     }
 
+    .admin-big-black-btn {
+      width: 100%;
+      background: #000000;
+      color: #FFFFFF;
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow-md);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .admin-big-black-btn:active {
+      transform: scale(0.98);
+      opacity: 0.92;
+    }
+
     /* Bento Stats Row */
     .bento-grid {
       display: grid;
@@ -473,6 +494,136 @@
       border-radius: 999px;
       border: none;
       cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    /* Admin Modal Overlay */
+    .admin-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 12000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+    }
+
+    .admin-modal.open {
+      display: flex;
+    }
+
+    .admin-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-secondary);
+      border-radius: 24px;
+      padding: 20px 18px 24px;
+      border: 0.5px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+    }
+
+    .admin-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .admin-head h2 {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .admin-close {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .admin-box {
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .admin-box-title {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text-secondary);
+      margin-bottom: 10px;
+    }
+
+    .admin-input {
+      width: 100%;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      margin-bottom: 8px;
+      outline: none;
+    }
+
+    .admin-row-item {
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .admin-item-title {
+      font-size: 13px;
+      font-weight: 700;
+      word-break: break-all;
+    }
+
+    .admin-item-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      word-break: break-all;
+    }
+
+    .admin-item-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent-bg);
+      color: var(--accent-text);
+    }
+
+    .mini-btn.ghost {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
     }
 
     /* Bottom Frosted Tab Bar */
@@ -535,7 +686,7 @@
       opacity: 0;
       pointer-events: none;
       transition: all 0.25s ease;
-      z-index: 10000;
+      z-index: 15000;
       white-space: nowrap;
     }
 
@@ -604,6 +755,9 @@
           </button>
         </div>
       </div>
+
+      <!-- Big Black Admin Panel Button on Home -->
+      <button type="button" class="admin-big-black-btn" onclick="openAdminPanel()">OPEN ADMIN PANEL</button>
 
       <!-- Bento Stats -->
       <div class="bento-grid">
@@ -729,57 +883,51 @@
     <!-- TAB 3: APKS & MOD -->
     <section class="tab-view" id="view-apks">
       <div class="section-label">Featured Releases</div>
-      <div class="ios-group">
-        <div class="ios-row">
-          <div class="row-left">
-            <div class="row-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
-                <path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4L12 8z"/>
-              </svg>
-            </div>
-            <div class="row-text">
-              <div class="row-title">Error Mod Menu</div>
-              <div class="row-sub">OB Update • Anti-Ban • Key Required</div>
-            </div>
-          </div>
-          <button type="button" class="apk-badge" onclick="showToast('Preparing Error Mod Menu...')">Get</button>
-        </div>
-
-        <div class="ios-row">
-          <div class="row-left">
-            <div class="row-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
-              </svg>
-            </div>
-            <div class="row-text">
-              <div class="row-title">VIP Injector Pro v3.8</div>
-              <div class="row-sub">ESP • Headshot Config • 64-Bit</div>
-            </div>
-          </div>
-          <button type="button" class="apk-badge" onclick="showToast('Preparing VIP Injector Pro v3.8...')">Get</button>
-        </div>
-
-        <div class="ios-row">
-          <div class="row-left">
-            <div class="row-icon">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="16" height="16" rx="3"/>
-                <path d="M9 12l2 2 4-4"/>
-              </svg>
-            </div>
-            <div class="row-text">
-              <div class="row-title">Anti-Ban Patcher v2.9</div>
-              <div class="row-sub">Main ID Protection • Root &amp; Non-Root</div>
-            </div>
-          </div>
-          <button type="button" class="apk-badge" onclick="showToast('Preparing Anti-Ban Patcher v2.9...')">Get</button>
-        </div>
-      </div>
+      <div class="ios-group" id="apkListGroup"></div>
     </section>
 
   </main>
+
+  <!-- Admin Panel Modal -->
+  <div class="admin-modal" id="adminModal" aria-modal="true" role="dialog">
+    <div class="admin-sheet">
+      <div class="admin-head">
+        <h2>Admin Panel</h2>
+        <button type="button" class="admin-close" onclick="closeAdminPanel()">Close</button>
+      </div>
+
+      <!-- 1. Custom / Unlimited Key Maker -->
+      <div class="admin-box">
+        <div class="admin-box-title">Create Custom / Unlimited Key</div>
+        <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
+        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device / HWID Lock (blank = Any Device)" />
+        <select class="admin-input" id="customKeyDuration">
+          <option value="UNLIMITED">Unlimited Time</option>
+          <option value="12H">12 Hours</option>
+          <option value="24H">24 Hours</option>
+          <option value="CUSTOM">Custom Hours</option>
+        </select>
+        <input type="number" class="admin-input" id="customKeyHours" placeholder="Custom Hours (e.g. 72)" style="display: none;" />
+        <button type="button" class="btn-primary" style="width: 100%; padding: 11px;" onclick="adminCreateCustomKey()">Create Key</button>
+      </div>
+
+      <!-- 2. All Keys List -->
+      <div class="admin-box">
+        <div class="admin-box-title">All Keys List</div>
+        <div id="adminKeysList"></div>
+      </div>
+
+      <!-- 3. APKs Manager (Add / Edit Name & Link / Remove) -->
+      <div class="admin-box">
+        <div class="admin-box-title">Manage APKs &amp; Mods</div>
+        <input type="text" class="admin-input" id="newApkName" placeholder="APK Name" />
+        <input type="text" class="admin-input" id="newApkSub" placeholder="Subtitle / Info" />
+        <input type="text" class="admin-input" id="newApkUrl" placeholder="Download / Link URL (https://...)" />
+        <button type="button" class="btn-primary" style="width: 100%; padding: 11px;" onclick="adminAddApk()">Add New APK</button>
+        <div id="adminApksList" style="margin-top: 10px;"></div>
+      </div>
+    </div>
+  </div>
 
   <!-- Bottom 3-Tab Frosted Navigation Bar -->
   <nav class="bottom-nav" aria-label="Bottom Navigation">
@@ -814,6 +962,317 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
+
+    var defaultApks = [
+      { id: 'apk-1', name: 'Error Mod Menu', sub: 'OB Update • Anti-Ban • Key Required', url: '' },
+      { id: 'apk-2', name: 'VIP Injector Pro v3.8', sub: 'ESP • Headshot Config • 64-Bit', url: '' },
+      { id: 'apk-3', name: 'Anti-Ban Patcher v2.9', sub: 'Main ID Protection • Root & Non-Root', url: '' }
+    ];
+
+    function loadApks() {
+      try {
+        var raw = localStorage.getItem('eh_apks_list');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return defaultApks.slice();
+    }
+
+    function saveApks(list) {
+      localStorage.setItem('eh_apks_list', JSON.stringify(list));
+    }
+
+    function loadKeys() {
+      try {
+        var raw = localStorage.getItem('eh_all_keys_list');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {}
+      return [];
+    }
+
+    function saveKeys(list) {
+      localStorage.setItem('eh_all_keys_list', JSON.stringify(list));
+    }
+
+    function recordKey(entry) {
+      var list = loadKeys();
+      list.unshift(entry);
+      saveKeys(list);
+      renderAdminKeys();
+    }
+
+    function renderApksView() {
+      var list = loadApks();
+      var group = document.getElementById('apkListGroup');
+      group.innerHTML = '';
+
+      for (var i = 0; i < list.length; i++) {
+        (function(item) {
+          var row = document.createElement('div');
+          row.className = 'ios-row';
+
+          var left = document.createElement('div');
+          left.className = 'row-left';
+
+          var icon = document.createElement('div');
+          icon.className = 'row-icon';
+          icon.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4L12 8z"/></svg>';
+
+          var text = document.createElement('div');
+          text.className = 'row-text';
+
+          var title = document.createElement('div');
+          title.className = 'row-title';
+          title.textContent = item.name;
+
+          var sub = document.createElement('div');
+          sub.className = 'row-sub';
+          sub.textContent = item.sub;
+
+          text.appendChild(title);
+          text.appendChild(sub);
+          left.appendChild(icon);
+          left.appendChild(text);
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'apk-badge';
+          btn.textContent = 'Get';
+          btn.onclick = function() {
+            if (item.url && item.url.trim() !== '') {
+              window.open(item.url.trim(), '_blank', 'noopener,noreferrer');
+            } else {
+              showToast('Preparing ' + item.name + '...');
+            }
+          };
+
+          row.appendChild(left);
+          row.appendChild(btn);
+          group.appendChild(row);
+        })(list[i]);
+      }
+    }
+
+    function renderAdminApks() {
+      var list = loadApks();
+      var container = document.getElementById('adminApksList');
+      container.innerHTML = '';
+
+      for (var i = 0; i < list.length; i++) {
+        (function(idx, item) {
+          var box = document.createElement('div');
+          box.className = 'admin-row-item';
+
+          var t = document.createElement('div');
+          t.className = 'admin-item-title';
+          t.textContent = item.name;
+
+          var s = document.createElement('div');
+          s.className = 'admin-item-sub';
+          s.textContent = (item.sub || '') + (item.url ? ' • ' + item.url : ' • No Link');
+
+          var actions = document.createElement('div');
+          actions.className = 'admin-item-actions';
+
+          var editNameBtn = document.createElement('button');
+          editNameBtn.type = 'button';
+          editNameBtn.className = 'mini-btn ghost';
+          editNameBtn.textContent = 'Edit Name';
+          editNameBtn.onclick = function() {
+            var nextName = prompt('New APK Name:', item.name);
+            if (nextName !== null && nextName.trim() !== '') {
+              var cur = loadApks();
+              cur[idx].name = nextName.trim();
+              saveApks(cur);
+              renderApksView();
+              renderAdminApks();
+              showToast('APK Name Updated');
+            }
+          };
+
+          var editLinkBtn = document.createElement('button');
+          editLinkBtn.type = 'button';
+          editLinkBtn.className = 'mini-btn ghost';
+          editLinkBtn.textContent = 'Edit Link';
+          editLinkBtn.onclick = function() {
+            var nextUrl = prompt('New APK Link URL:', item.url || '');
+            if (nextUrl !== null) {
+              var cur = loadApks();
+              cur[idx].url = nextUrl.trim();
+              saveApks(cur);
+              renderApksView();
+              renderAdminApks();
+              showToast('APK Link Updated');
+            }
+          };
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn';
+          delBtn.textContent = 'Remove';
+          delBtn.onclick = function() {
+            var cur = loadApks();
+            cur.splice(idx, 1);
+            saveApks(cur);
+            renderApksView();
+            renderAdminApks();
+            showToast('APK Removed');
+          };
+
+          actions.appendChild(editNameBtn);
+          actions.appendChild(editLinkBtn);
+          actions.appendChild(delBtn);
+
+          box.appendChild(t);
+          box.appendChild(s);
+          box.appendChild(actions);
+          container.appendChild(box);
+        })(i, list[i]);
+      }
+    }
+
+    function adminAddApk() {
+      var nameEl = document.getElementById('newApkName');
+      var subEl = document.getElementById('newApkSub');
+      var urlEl = document.getElementById('newApkUrl');
+
+      var nameVal = nameEl.value.trim();
+      var subVal = subEl.value.trim() || 'OB Update • Anti-Ban • Key Required';
+      var urlVal = urlEl.value.trim();
+
+      if (!nameVal) {
+        showToast('Enter APK Name');
+        return;
+      }
+
+      var cur = loadApks();
+      cur.push({
+        id: 'apk-' + Date.now(),
+        name: nameVal,
+        sub: subVal,
+        url: urlVal
+      });
+      saveApks(cur);
+      nameEl.value = '';
+      subEl.value = '';
+      urlEl.value = '';
+      renderApksView();
+      renderAdminApks();
+      showToast('New APK Added');
+    }
+
+    function renderAdminKeys() {
+      var list = loadKeys();
+      var container = document.getElementById('adminKeysList');
+      container.innerHTML = '';
+
+      if (!list.length) {
+        var empty = document.createElement('div');
+        empty.className = 'admin-item-sub';
+        empty.textContent = 'No keys generated yet.';
+        container.appendChild(empty);
+        return;
+      }
+
+      for (var i = 0; i < list.length; i++) {
+        (function(idx, k) {
+          var box = document.createElement('div');
+          box.className = 'admin-row-item';
+
+          var title = document.createElement('div');
+          title.className = 'admin-item-title';
+          title.textContent = k.key;
+
+          var sub = document.createElement('div');
+          sub.className = 'admin-item-sub';
+          sub.textContent = 'Time: ' + k.timeLabel + ' • Device: ' + (k.device || 'ANY');
+
+          var actions = document.createElement('div');
+          actions.className = 'admin-item-actions';
+
+          var copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'mini-btn ghost';
+          copyBtn.textContent = 'Copy';
+          copyBtn.onclick = function() {
+            copyToClipboard(k.key, 'Key Copied: ' + k.key);
+          };
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn';
+          delBtn.textContent = 'Delete';
+          delBtn.onclick = function() {
+            var cur = loadKeys();
+            cur.splice(idx, 1);
+            saveKeys(cur);
+            renderAdminKeys();
+            showToast('Key Deleted');
+          };
+
+          actions.appendChild(copyBtn);
+          actions.appendChild(delBtn);
+          box.appendChild(title);
+          box.appendChild(sub);
+          box.appendChild(actions);
+          container.appendChild(box);
+        })(i, list[i]);
+      }
+    }
+
+    function adminCreateCustomKey() {
+      var nameInput = document.getElementById('customKeyName').value.trim();
+      var deviceInput = document.getElementById('customKeyDevice').value.trim();
+      var durMode = document.getElementById('customKeyDuration').value;
+      var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
+
+      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      var rand4 = '';
+      for (var i = 0; i < 4; i++) {
+        rand4 += letters.charAt(Math.floor(Math.random() * letters.length));
+      }
+
+      var finalKey = nameInput
+        ? nameInput.toUpperCase().replace(/\s+/g, '-')
+        : (durMode === 'UNLIMITED' ? 'ERROR-UNLIMITED-' + rand4 : 'ERROR-' + durMode + '-' + rand4);
+
+      var timeLabel = 'Unlimited';
+      if (durMode === '12H') timeLabel = '12 Hours';
+      else if (durMode === '24H') timeLabel = '24 Hours';
+      else if (durMode === 'CUSTOM') timeLabel = (hoursInput > 0 ? hoursInput : 24) + ' Hours (Custom)';
+
+      recordKey({
+        key: finalKey,
+        timeLabel: timeLabel,
+        device: deviceInput || 'ANY',
+        createdAt: Date.now()
+      });
+
+      document.getElementById('customKeyName').value = '';
+      document.getElementById('customKeyDevice').value = '';
+      document.getElementById('customKeyHours').value = '';
+      showToast('Created: ' + finalKey);
+    }
+
+    document.getElementById('customKeyDuration').addEventListener('change', function() {
+      var hrsEl = document.getElementById('customKeyHours');
+      hrsEl.style.display = this.value === 'CUSTOM' ? 'block' : 'none';
+    });
+
+    function openAdminPanel() {
+      renderAdminKeys();
+      renderAdminApks();
+      document.getElementById('adminModal').classList.add('open');
+    }
+
+    function closeAdminPanel() {
+      document.getElementById('adminModal').classList.remove('open');
+    }
 
     function setTheme(mode) {
       document.documentElement.setAttribute('data-theme', mode);
@@ -969,6 +1428,13 @@
         }
       }
 
+      recordKey({
+        key: unlockedKey,
+        timeLabel: durLabel,
+        device: 'ANY',
+        createdAt: nowMs
+      });
+
       document.getElementById('keySelectState').style.display = 'none';
       document.getElementById('keyResultState').style.display = 'block';
       switchTab('key');
@@ -978,27 +1444,31 @@
       document.getElementById('copyKeyBtn').style.display = 'flex';
     }
 
-    function copyGeneratedKey() {
-      var keyText = document.getElementById('generatedKeyText').textContent;
+    function copyToClipboard(text, message) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(keyText).then(function() {
-          showToast('Key Copied: ' + keyText);
+        navigator.clipboard.writeText(text).then(function() {
+          showToast(message);
         }).catch(function() {
-          fallbackCopy(keyText);
+          fallbackCopy(text, message);
         });
       } else {
-        fallbackCopy(keyText);
+        fallbackCopy(text, message);
       }
     }
 
-    function fallbackCopy(text) {
+    function copyGeneratedKey() {
+      var keyText = document.getElementById('generatedKeyText').textContent;
+      copyToClipboard(keyText, 'Key Copied: ' + keyText);
+    }
+
+    function fallbackCopy(text, message) {
       var temp = document.createElement('textarea');
       temp.value = text;
       document.body.appendChild(temp);
       temp.select();
       document.execCommand('copy');
       document.body.removeChild(temp);
-      showToast('Key Copied: ' + text);
+      showToast(message);
     }
 
     function resetKeyMenu() {
@@ -1017,6 +1487,7 @@
       }, 2200);
     }
 
+    renderApksView();
     checkCompletedKeyFromUrl();
   </script>
 </body>

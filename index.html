@@ -189,6 +189,7 @@
       justify-content: center;
       flex-shrink: 0;
       box-shadow: var(--shadow-sm);
+      cursor: pointer;
     }
 
     .hero-info h1 {
@@ -250,27 +251,6 @@
 
     .btn-secondary:active {
       transform: scale(0.97);
-    }
-
-    .admin-big-black-btn {
-      width: 100%;
-      background: #000000;
-      color: #FFFFFF;
-      border: 1px solid var(--border-color);
-      border-radius: 18px;
-      padding: 16px;
-      font-size: 15px;
-      font-weight: 800;
-      letter-spacing: 0.4px;
-      cursor: pointer;
-      margin-bottom: 18px;
-      box-shadow: var(--shadow-md);
-      transition: transform 0.15s ease, opacity 0.15s ease;
-    }
-
-    .admin-big-black-btn:active {
-      transform: scale(0.98);
-      opacity: 0.92;
     }
 
     /* Bento Stats Row */
@@ -724,8 +704,8 @@
         </div>
 
         <div class="hero-header">
-          <!-- Monochrome Shield-Cube Emblem -->
-          <div class="emblem-box">
+          <!-- Hidden Admin Trigger on Shield Emblem -->
+          <div class="emblem-box" id="hiddenAdminLogo" onclick="handleLogoAdminTap()" title="Error Hacker YT">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
               <path d="M12 8l4 2.3v4.4L12 17l-4-2.3v-4.4L12 8z"/>
@@ -755,9 +735,6 @@
           </button>
         </div>
       </div>
-
-      <!-- Big Black Admin Panel Button on Home -->
-      <button type="button" class="admin-big-black-btn" onclick="openAdminPanel()">OPEN ADMIN PANEL</button>
 
       <!-- Bento Stats -->
       <div class="bento-grid">
@@ -962,12 +939,27 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
+    var logoTapCount = 0;
+    var logoTapTimer = null;
 
     var defaultApks = [
       { id: 'apk-1', name: 'Error Mod Menu', sub: 'OB Update • Anti-Ban • Key Required', url: '' },
       { id: 'apk-2', name: 'VIP Injector Pro v3.8', sub: 'ESP • Headshot Config • 64-Bit', url: '' },
       { id: 'apk-3', name: 'Anti-Ban Patcher v2.9', sub: 'Main ID Protection • Root & Non-Root', url: '' }
     ];
+
+    function handleLogoAdminTap() {
+      logoTapCount++;
+      clearTimeout(logoTapTimer);
+      logoTapTimer = setTimeout(function() {
+        logoTapCount = 0;
+      }, 1500);
+      if (logoTapCount >= 3) {
+        logoTapCount = 0;
+        clearTimeout(logoTapTimer);
+        openAdminPanel();
+      }
+    }
 
     function loadApks() {
       try {

@@ -55,7 +55,6 @@
       transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* Top Navigation Bar */
     .top-bar {
       position: sticky;
       top: 0;
@@ -87,7 +86,6 @@
       display: inline-block;
     }
 
-    /* Manual White/Black Theme Switcher */
     .theme-toggle {
       display: inline-flex;
       background: var(--pill-bg);
@@ -115,7 +113,6 @@
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
     }
 
-    /* Main Container */
     .container {
       max-width: 480px;
       margin: 0 auto;
@@ -136,7 +133,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Stylish Hero Card (Home) */
     .hero-card {
       background: var(--bg-secondary);
       border-radius: 26px;
@@ -253,7 +249,6 @@
       transform: scale(0.97);
     }
 
-    /* Bento Stats Row */
     .bento-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -283,7 +278,6 @@
       font-weight: 500;
     }
 
-    /* Section Header */
     .section-label {
       font-size: 12px;
       font-weight: 700;
@@ -293,7 +287,6 @@
       margin: 0 0 10px 6px;
     }
 
-    /* iOS Grouped List */
     .ios-group {
       background: var(--bg-secondary);
       border-radius: 20px;
@@ -369,7 +362,6 @@
       margin-left: 8px;
     }
 
-    /* Get Key View */
     .key-card {
       background: var(--bg-secondary);
       border-radius: 26px;
@@ -443,7 +435,6 @@
       box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
     }
 
-    /* Generated Key Result State */
     .key-output-box {
       background: var(--bg-primary);
       border: 1px dashed var(--text-tertiary);
@@ -464,7 +455,6 @@
       gap: 10px;
     }
 
-    /* Apks & Mod View */
     .apk-badge {
       font-size: 11px;
       font-weight: 700;
@@ -478,7 +468,6 @@
       display: inline-block;
     }
 
-    /* Admin Modal Overlay */
     .admin-modal {
       position: fixed;
       inset: 0;
@@ -676,7 +665,6 @@
       border: 0.5px solid var(--border-color);
     }
 
-    /* Bottom Frosted Tab Bar */
     .bottom-nav {
       position: fixed;
       bottom: 0;
@@ -720,7 +708,6 @@
       font-weight: 600;
     }
 
-    /* Toast Notification */
     .toast {
       position: fixed;
       top: 72px;
@@ -748,7 +735,6 @@
 </head>
 <body>
 
-  <!-- Top Header with Manual White/Black Theme Toggle -->
   <header class="top-bar">
     <div class="brand-title">
       <span class="brand-dot"></span>
@@ -760,7 +746,6 @@
     </div>
   </header>
 
-  <!-- Toast Banner -->
   <div class="toast" id="toast">Copied to clipboard</div>
 
   <main class="container">
@@ -774,7 +759,6 @@
         </div>
 
         <div class="hero-header">
-          <!-- Hidden Admin Trigger on Shield Emblem -->
           <div class="emblem-box" id="hiddenAdminLogo" onclick="handleLogoAdminTap()" title="Error Hacker YT">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/>
@@ -806,7 +790,6 @@
         </div>
       </div>
 
-      <!-- Bento Stats -->
       <div class="bento-grid">
         <div class="bento-item">
           <div class="bento-val">99.9%</div>
@@ -822,7 +805,6 @@
         </div>
       </div>
 
-      <!-- Official Links (No Copy Buttons) -->
       <div class="section-label">Official Channels &amp; Links</div>
       <div class="ios-group">
         <a href="https://t.me/ERROR_HACKER_YT" target="_blank" rel="noopener noreferrer" class="ios-row">
@@ -890,7 +872,6 @@
           </svg>
         </div>
 
-        <!-- STATE 1: Initial Selection View -->
         <div id="keySelectState">
           <h2>Generate Access Key</h2>
           <p class="key-desc">Select your game version and key validity duration below to generate an instant VIP login key.</p>
@@ -912,7 +893,6 @@
           </button>
         </div>
 
-        <!-- STATE 2: Step 2 Gate View (For 24H after Link 1 complete) -->
         <div id="keyStep2State" style="display: none;">
           <h2>Step 1 Complete</h2>
           <p class="key-desc" id="step2MetaText">24 Hours Key • Link 1 Completed. Complete Step 2 Link to unlock your 24H key.</p>
@@ -923,7 +903,6 @@
           </div>
         </div>
 
-        <!-- STATE 3: Unlocked Key View -->
         <div id="keyResultState" style="display: none;">
           <h2 id="keyResultTitle">Your Access Key</h2>
           <p class="key-desc" id="keyMetaText">Free Fire • Valid for 12 Hours</p>
@@ -970,7 +949,6 @@
         <button type="button" class="admin-close" onclick="closeAdminPanel()">Close</button>
       </div>
 
-      <!-- 1. Custom / Unlimited Key Maker -->
       <div class="admin-box">
         <div class="admin-box-title">Create Custom / Unlimited Key</div>
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
@@ -991,7 +969,6 @@
         <button type="button" class="btn-primary" style="width: 100%; padding: 11px;" onclick="adminCreateCustomKey()">Create Key</button>
       </div>
 
-      <!-- 2. All Keys List (Search + 5 Per Page Pagination + Device Info) -->
       <div class="admin-box">
         <div class="admin-box-title">All Keys List (5 Per Page)</div>
         <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key, duration, or device..." oninput="onAdminSearchInput()" />
@@ -1000,7 +977,6 @@
         <div class="page-info" id="adminKeysPageInfo"></div>
       </div>
 
-      <!-- 3. APKs Manager (Add / Edit Name & Link / Remove) -->
       <div class="admin-box">
         <div class="admin-box-title">Manage APKs &amp; Mods</div>
         <input type="text" class="admin-input" id="newApkName" placeholder="APK Name" />
@@ -1012,7 +988,6 @@
     </div>
   </div>
 
-  <!-- Bottom 3-Tab Frosted Navigation Bar -->
   <nav class="bottom-nav" aria-label="Bottom Navigation">
     <button type="button" class="nav-item active" id="nav-home" onclick="switchTab('home')">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

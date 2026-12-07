@@ -529,6 +529,14 @@
       margin-bottom: 14px;
     }
 
+    .admin-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
     .admin-box-title {
       font-size: 12px;
       font-weight: 800;
@@ -536,6 +544,29 @@
       letter-spacing: 0.5px;
       color: var(--text-secondary);
       margin-bottom: 10px;
+    }
+
+    .admin-box-header .admin-box-title {
+      margin-bottom: 0;
+    }
+
+    .refresh-btn {
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .refresh-btn:active {
+      transform: scale(0.96);
     }
 
     .admin-input {
@@ -548,6 +579,28 @@
       font-size: 13px;
       margin-bottom: 8px;
       outline: none;
+    }
+
+    .admin-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .saved-key-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--bg-secondary);
+      border: 0.5px solid var(--border-color);
+      border-radius: 10px;
+      padding: 7px 10px;
+      margin-top: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      word-break: break-all;
     }
 
     .admin-row-item {
@@ -922,10 +975,16 @@
         <button type="button" class="admin-close" onclick="closeAdminLogin()">Close</button>
       </div>
       <div class="admin-box">
-        <div class="admin-box-title">Enter Credentials</div>
+        <div class="admin-box-title">Enter Credentials &amp; Save Key</div>
         <input type="text" class="admin-input" id="adminUserInput" placeholder="User" autocomplete="off" />
         <input type="password" class="admin-input" id="adminPassInput" placeholder="Pass" autocomplete="off" />
+        <input type="text" class="admin-input" id="adminSavedKeyInput" placeholder="Save Access Key (optional)" autocomplete="off" />
         <button type="button" class="btn-primary" style="width: 100%; padding: 12px;" onclick="submitAdminLogin()">Unlock Admin Panel</button>
+        <div class="admin-btn-row">
+          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="saveAdminLoginKey()">Save Key</button>
+          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="fillSavedAdminKey()">Load Saved Key</button>
+        </div>
+        <div id="savedAdminKeyBox"></div>
       </div>
     </div>
   </div>
@@ -959,7 +1018,17 @@
       </div>
 
       <div class="admin-box">
-        <div class="admin-box-title">All Keys List (5 Per Page)</div>
+        <div class="admin-box-header">
+          <div class="admin-box-title">All Keys List (5 Per Page)</div>
+          <button type="button" class="refresh-btn" id="refreshKeysBtn" onclick="refreshKeysAndDevices()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 4 23 10 17 10"/>
+              <polyline points="1 20 1 14 7 14"/>
+              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+            </svg>
+            <span>Refresh</span>
+          </button>
+        </div>
         <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key or device..." oninput="onAdminSearchInput()" />
         <div id="adminKeysList"></div>
         <div class="pagination-bar" id="adminKeysPagination"></div>
@@ -1035,9 +1104,70 @@
       }
     }
 
+    function getSavedAdminKey() {
+      try {
+        return localStorage.getItem('eh_saved_admin_key') || '';
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function renderSavedAdminKeyBox() {
+      var box = document.getElementById('savedAdminKeyBox');
+      if (!box) return;
+      var saved = getSavedAdminKey();
+      box.innerHTML = '';
+      if (!saved) return;
+
+      var row = document.createElement('div');
+      row.className = 'saved-key-pill';
+
+      var txt = document.createElement('span');
+      txt.textContent = 'Saved: ' + saved;
+
+      var clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.className = 'mini-btn ghost';
+      clearBtn.textContent = 'Clear';
+      clearBtn.onclick = function() {
+        localStorage.removeItem('eh_saved_admin_key');
+        document.getElementById('adminSavedKeyInput').value = '';
+        renderSavedAdminKeyBox();
+        showToast('Saved Key Cleared');
+      };
+
+      row.appendChild(txt);
+      row.appendChild(clearBtn);
+      box.appendChild(row);
+    }
+
+    function saveAdminLoginKey() {
+      var input = document.getElementById('adminSavedKeyInput');
+      var val = input ? input.value.trim() : '';
+      if (!val) {
+        showToast('Enter Key to Save');
+        return;
+      }
+      localStorage.setItem('eh_saved_admin_key', val);
+      renderSavedAdminKeyBox();
+      showToast('Key Saved');
+    }
+
+    function fillSavedAdminKey() {
+      var saved = getSavedAdminKey();
+      if (!saved) {
+        showToast('No Saved Key');
+        return;
+      }
+      document.getElementById('adminSavedKeyInput').value = saved;
+      showToast('Saved Key Loaded');
+    }
+
     function openAdminLogin() {
       document.getElementById('adminUserInput').value = '';
       document.getElementById('adminPassInput').value = '';
+      document.getElementById('adminSavedKeyInput').value = getSavedAdminKey();
+      renderSavedAdminKeyBox();
       document.getElementById('adminLoginModal').classList.add('open');
     }
 
@@ -1048,6 +1178,10 @@
     function submitAdminLogin() {
       var u = document.getElementById('adminUserInput').value.trim();
       var p = document.getElementById('adminPassInput').value.trim();
+      var k = document.getElementById('adminSavedKeyInput').value.trim();
+      if (k) {
+        localStorage.setItem('eh_saved_admin_key', k);
+      }
       if (u === ADMIN_USER && p === ADMIN_PASS) {
         closeAdminLogin();
         openAdminPanel();
@@ -1124,12 +1258,13 @@
       renderAdminKeys();
     }
 
-    // Builds device label from login.h fields (device_model, device_brand, android_id, hwid)
-    function formatLoginDeviceLabel(loginData) {
-      var model = (loginData.device_model || loginData.deviceModel || '').trim();
-      var brand = (loginData.device_brand || loginData.deviceBrand || '').trim();
-      var aid = (loginData.android_id || loginData.androidId || '').trim();
-      var hwid = (loginData.hwid || loginData.UUID || '').trim();
+    // Reads device fields produced by login.h (device_model, device_brand, android_id, hwid)
+    function extractLoginDeviceInfo(loginData) {
+      var src = (loginData && typeof loginData === 'object') ? loginData : {};
+      var model = String(src.device_model || src.deviceModel || src.model || '').trim();
+      var brand = String(src.device_brand || src.deviceBrand || src.brand || '').trim();
+      var aid = String(src.android_id || src.androidId || src.aid || '').trim();
+      var hwid = String(src.hwid || src.UUID || src.uuid || '').trim();
 
       var parts = [];
       if (model) {
@@ -1138,49 +1273,59 @@
         parts.push(brand);
       }
       if (aid) parts.push(aid);
-      else if (hwid) parts.push(hwid);
+      if (hwid && hwid !== aid) parts.push(hwid);
 
-      return parts.join(' • ').replace(/\s+/g, ' ').trim();
+      var label = parts.join(' • ').replace(/\s+/g, ' ').trim();
+      return {
+        key: String(src.key || src.login_key || '').trim(),
+        device_model: model,
+        device_brand: brand,
+        android_id: aid,
+        hwid: hwid,
+        label: label
+      };
     }
 
     function syncDeviceFromLoginData(loginData) {
-      if (!loginData || typeof loginData !== 'object') return false;
-      var rawKey = (loginData.key || '').trim();
-      if (!rawKey) return false;
-
-      var cleanKey = rawKey.split('@')[0].trim();
-      var label = formatLoginDeviceLabel(loginData);
-      if (!label) return false;
+      var info = extractLoginDeviceInfo(loginData);
+      if (!info.label) return false;
 
       var cur = loadKeys();
-      var foundIdx = -1;
-      for (var i = 0; i < cur.length; i++) {
-        var kBase = (cur[i].key || '').split('@')[0].trim();
-        if (kBase === cleanKey || cur[i].key === rawKey) {
-          foundIdx = i;
-          break;
+      var targetIdx = -1;
+
+      if (info.key) {
+        var cleanKey = info.key.split('@')[0].trim();
+        for (var i = 0; i < cur.length; i++) {
+          var kBase = (cur[i].key || '').split('@')[0].trim();
+          if (kBase === cleanKey || cur[i].key === info.key) {
+            targetIdx = i;
+            break;
+          }
         }
+        if (targetIdx === -1) {
+          cur.unshift(normalizeKeyEntry({
+            key: cleanKey,
+            timeLabel: 'Login Device Sync',
+            devices: [],
+            deviceRecords: [],
+            maxDevices: 1,
+            createdAt: Date.now()
+          }));
+          targetIdx = 0;
+        }
+      } else if (cur.length > 0) {
+        targetIdx = 0;
       }
 
-      if (foundIdx === -1) {
-        cur.unshift(normalizeKeyEntry({
-          key: cleanKey,
-          timeLabel: 'Portal / Login Sync',
-          devices: [],
-          deviceRecords: [],
-          maxDevices: 1,
-          createdAt: Date.now()
-        }));
-        foundIdx = 0;
-      }
+      if (targetIdx === -1) return false;
 
-      var entry = normalizeKeyEntry(cur[foundIdx]);
+      var entry = normalizeKeyEntry(cur[targetIdx]);
       var isUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
       var limit = entry.maxDevices || 1;
 
       var exists = false;
       for (var d = 0; d < entry.devices.length; d++) {
-        if (entry.devices[d].toLowerCase() === label.toLowerCase()) {
+        if (entry.devices[d].toLowerCase() === info.label.toLowerCase()) {
           exists = true;
           break;
         }
@@ -1190,17 +1335,11 @@
         if (!isUnlimited && entry.devices.length >= limit) {
           return false;
         }
-        entry.devices.push(label);
-        entry.deviceRecords.push({
-          device_model: (loginData.device_model || '').trim(),
-          device_brand: (loginData.device_brand || '').trim(),
-          android_id: (loginData.android_id || '').trim(),
-          hwid: (loginData.hwid || '').trim(),
-          label: label
-        });
+        entry.devices.push(info.label);
+        entry.deviceRecords.push(info);
       }
 
-      cur[foundIdx] = entry;
+      cur[targetIdx] = entry;
       saveKeys(cur);
       renderAdminKeys();
       return true;
@@ -1209,26 +1348,37 @@
     window.syncDeviceFromLoginData = syncDeviceFromLoginData;
 
     function checkLoginDeviceParams() {
-      var params = new URLSearchParams(window.location.search);
-      var keyParam = params.get('key') || params.get('login_key');
-      var modelParam = params.get('device_model') || params.get('model');
-      var brandParam = params.get('device_brand') || params.get('brand');
-      var aidParam = params.get('android_id') || params.get('androidId');
-      var hwidParam = params.get('hwid') || params.get('uuid');
+      var searchParams = new URLSearchParams(window.location.search || '');
+      var hashStr = (window.location.hash || '').replace(/^#/, '');
+      var hashParams = new URLSearchParams(hashStr);
 
-      if (!keyParam && !modelParam && !aidParam && !hwidParam) return;
-
-      var synced = syncDeviceFromLoginData({
-        key: keyParam || '',
-        device_model: modelParam || '',
-        device_brand: brandParam || '',
-        android_id: aidParam || '',
-        hwid: hwidParam || ''
-      });
-
-      if (synced) {
-        showToast('Device Counted');
+      function pickParam(name) {
+        return searchParams.get(name) || hashParams.get(name) || '';
       }
+
+      var payload = {
+        key: pickParam('key') || pickParam('login_key'),
+        device_model: pickParam('device_model') || pickParam('model'),
+        device_brand: pickParam('device_brand') || pickParam('brand'),
+        android_id: pickParam('android_id') || pickParam('androidId'),
+        hwid: pickParam('hwid') || pickParam('uuid')
+      };
+
+      if (!payload.key && !payload.device_model && !payload.device_brand && !payload.android_id && !payload.hwid) {
+        return false;
+      }
+
+      var synced = syncDeviceFromLoginData(payload);
+      if (synced) {
+        showToast('Device Count Updated');
+      }
+      return synced;
+    }
+
+    function refreshKeysAndDevices() {
+      checkLoginDeviceParams();
+      renderAdminKeys();
+      showToast('Keys Refreshed');
     }
 
     function renderApksView() {

@@ -865,6 +865,22 @@
 
   </main>
 
+  <!-- Admin Login Modal -->
+  <div class="admin-modal" id="adminLoginModal" aria-modal="true" role="dialog">
+    <div class="admin-sheet">
+      <div class="admin-head">
+        <h2>Admin Login</h2>
+        <button type="button" class="admin-close" onclick="closeAdminLogin()">Close</button>
+      </div>
+      <div class="admin-box">
+        <div class="admin-box-title">Enter Credentials</div>
+        <input type="text" class="admin-input" id="adminUserInput" placeholder="User" autocomplete="off" />
+        <input type="password" class="admin-input" id="adminPassInput" placeholder="Pass" autocomplete="off" />
+        <button type="button" class="btn-primary" style="width: 100%; padding: 12px;" onclick="submitAdminLogin()">Unlock Admin Panel</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Admin Panel Modal -->
   <div class="admin-modal" id="adminModal" aria-modal="true" role="dialog">
     <div class="admin-sheet">
@@ -939,6 +955,8 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
+    var ADMIN_USER = 'ERROR-YT-2027';
+    var ADMIN_PASS = 'ERROR-YT-2027';
     var logoTapCount = 0;
     var logoTapTimer = null;
 
@@ -957,7 +975,29 @@
       if (logoTapCount >= 3) {
         logoTapCount = 0;
         clearTimeout(logoTapTimer);
+        openAdminLogin();
+      }
+    }
+
+    function openAdminLogin() {
+      document.getElementById('adminUserInput').value = '';
+      document.getElementById('adminPassInput').value = '';
+      document.getElementById('adminLoginModal').classList.add('open');
+    }
+
+    function closeAdminLogin() {
+      document.getElementById('adminLoginModal').classList.remove('open');
+    }
+
+    function submitAdminLogin() {
+      var u = document.getElementById('adminUserInput').value.trim();
+      var p = document.getElementById('adminPassInput').value.trim();
+      if (u === ADMIN_USER && p === ADMIN_PASS) {
+        closeAdminLogin();
         openAdminPanel();
+        showToast('Admin Unlocked');
+      } else {
+        showToast('Invalid User or Pass');
       }
     }
 
@@ -993,6 +1033,12 @@
 
     function recordKey(entry) {
       var list = loadKeys();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].key === entry.key) {
+          renderAdminKeys();
+          return;
+        }
+      }
       list.unshift(entry);
       saveKeys(list);
       renderAdminKeys();
@@ -1217,20 +1263,24 @@
       }
     }
 
+    function random4Letters() {
+      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      var out = '';
+      for (var i = 0; i < 4; i++) {
+        out += letters.charAt(Math.floor(Math.random() * letters.length));
+      }
+      return out;
+    }
+
     function adminCreateCustomKey() {
       var nameInput = document.getElementById('customKeyName').value.trim();
       var deviceInput = document.getElementById('customKeyDevice').value.trim();
       var durMode = document.getElementById('customKeyDuration').value;
       var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
 
-      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      var rand4 = '';
-      for (var i = 0; i < 4; i++) {
-        rand4 += letters.charAt(Math.floor(Math.random() * letters.length));
-      }
-
+      var rand4 = random4Letters();
       var finalKey = nameInput
-        ? nameInput.toUpperCase().replace(/\s+/g, '-')
+        ? nameInput.toUpperCase().replace(/[^A-Z0-9-]/g, '-')
         : (durMode === 'UNLIMITED' ? 'ERROR-UNLIMITED-' + rand4 : 'ERROR-' + durMode + '-' + rand4);
 
       var timeLabel = 'Unlimited';
@@ -1309,57 +1359,88 @@
           if (data && (data.shortenedUrl || data.short_url || data.url)) {
             return data.shortenedUrl || data.short_url || data.url;
           }
-          return apiUrl;
+          return '';
         })
         .catch(function() {
-          return apiUrl;
+          return '';
         });
     }
 
+    function showUnlockedKey(finalKey, gameName, durLabel) {
+      recordKey({
+        key: finalKey,
+        timeLabel: durLabel,
+        device: 'ANY',
+        createdAt: Date.now()
+      });
+      document.getElementById('keySelectState').style.display = 'none';
+      document.getElementById('keyResultState').style.display = 'block';
+      switchTab('key');
+      document.getElementById('keyResultTitle').textContent = 'Your Access Key';
+      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
+      document.getElementById('generatedKeyText').textContent = finalKey;
+      document.getElementById('copyKeyBtn').style.display = 'flex';
+    }
+
     function generateKey() {
-      var letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-      var random4 = '';
-      for (var i = 0; i < 4; i++) {
-        random4 += letters.charAt(Math.floor(Math.random() * letters.length));
-      }
-      var finalKey = 'ERROR-' + selectedDuration + '-' + random4;
+      var finalKey = 'ERROR-' + selectedDuration + '-' + random4Letters();
       var gameName = selectedGame === 'FF' ? 'Free Fire' : 'Free Fire Max';
       var durLabel = selectedDuration === '12H' ? '12 Hours' : '24 Hours';
       var linkCount = selectedDuration === '12H' ? 1 : 2;
-      var perLinkMinSeconds = 180;
       var btn = document.getElementById('generateKeyBtn');
 
       btn.disabled = true;
-      btn.textContent = 'Opening Link...';
+      btn.textContent = 'Generating...';
 
       var nowMs = Date.now();
-      var baseDest = window.location.origin && window.location.origin !== 'null'
+      var canRedirect = window.location.origin && window.location.origin !== 'null';
+      var baseDest = canRedirect
         ? window.location.origin + window.location.pathname + '?unlocked_key=' + encodeURIComponent(finalKey) + '&game=' + encodeURIComponent(selectedGame) + '&dur=' + encodeURIComponent(selectedDuration)
-        : 'https://errorhackeryt.example/key?code=' + encodeURIComponent(finalKey);
+        : '';
+
+      if (!canRedirect) {
+        btn.disabled = false;
+        btn.textContent = 'Generate Key';
+        showUnlockedKey(finalKey, gameName, durLabel);
+        return;
+      }
 
       var promises = [];
       for (var step = 1; step <= linkCount; step++) {
         var stepDest = baseDest + '&step=' + step + '&t=' + nowMs;
-        var alias = (finalKey + '-' + step).replace(/[^A-Za-z0-9_-]/g, '');
+        var alias = (finalKey + '-' + step + '-' + random4Letters()).replace(/[^A-Za-z0-9_-]/g, '');
         promises.push(createShortLink(stepDest, alias));
       }
 
       Promise.all(promises).then(function(links) {
+        btn.disabled = false;
+        btn.textContent = 'Generate Key';
+
+        var validLinks = [];
+        for (var i = 0; i < links.length; i++) {
+          if (links[i] && links[i].indexOf('http') === 0) {
+            validLinks.push(links[i]);
+          }
+        }
+
+        if (validLinks.length === 0) {
+          showUnlockedKey(finalKey, gameName, durLabel);
+          showToast('Key Generated');
+          return;
+        }
+
         sessionStorage.setItem('eh_pending_key', finalKey);
         sessionStorage.setItem('eh_pending_game', gameName);
         sessionStorage.setItem('eh_pending_dur', durLabel);
         sessionStorage.setItem('eh_link_count', String(linkCount));
-        sessionStorage.setItem('eh_per_link_min_sec', String(perLinkMinSeconds));
         sessionStorage.setItem('eh_step1_start', String(nowMs));
         sessionStorage.removeItem('eh_step2_start');
-        if (links.length > 1) {
-          sessionStorage.setItem('eh_second_link', links[1]);
+        if (validLinks.length > 1) {
+          sessionStorage.setItem('eh_second_link', validLinks[1]);
         } else {
           sessionStorage.removeItem('eh_second_link');
         }
-        btn.disabled = false;
-        btn.textContent = 'Generate Key';
-        window.location.href = links[0];
+        window.location.href = validLinks[0];
       });
     }
 
@@ -1371,69 +1452,24 @@
       var step = params.get('step') || '1';
       var durCode = params.get('dur') || (unlockedKey.indexOf('-24H-') !== -1 ? '24H' : '12H');
       var linkCount = parseInt(sessionStorage.getItem('eh_link_count') || (durCode === '24H' ? '2' : '1'), 10);
-      var perLinkMinSec = parseInt(sessionStorage.getItem('eh_per_link_min_sec') || '180', 10);
-      var nowMs = Date.now();
-
       var gameCode = params.get('game');
       var gameName = sessionStorage.getItem('eh_pending_game') || (gameCode === 'FFM' ? 'Free Fire Max' : 'Free Fire');
       var durLabel = sessionStorage.getItem('eh_pending_dur') || (durCode === '24H' ? '24 Hours' : '12 Hours');
 
       if (step === '1' && linkCount === 2) {
-        var step1Start = parseInt(params.get('t') || sessionStorage.getItem('eh_step1_start') || '0', 10);
-        var elapsed1 = step1Start > 0 ? Math.floor((nowMs - step1Start) / 1000) : 0;
-        if (elapsed1 < perLinkMinSec) {
-          document.getElementById('keySelectState').style.display = 'none';
-          document.getElementById('keyResultState').style.display = 'block';
-          switchTab('key');
-          document.getElementById('keyResultTitle').textContent = 'Access Denied';
-          document.getElementById('keyMetaText').textContent = gameName + ' • ' + durLabel + ' • Link 1 of 2 (3m Limit)';
-          document.getElementById('generatedKeyText').textContent = "DON'T BYPASS KID";
-          document.getElementById('copyKeyBtn').style.display = 'none';
-          return;
-        }
-
         var secondLink = sessionStorage.getItem('eh_second_link');
         if (secondLink) {
           sessionStorage.removeItem('eh_second_link');
-          sessionStorage.setItem('eh_step2_start', String(nowMs));
-          var sep = secondLink.indexOf('?') === -1 ? '?' : '&';
-          window.location.href = secondLink + sep + 't2=' + nowMs;
+          sessionStorage.setItem('eh_step2_start', String(Date.now()));
+          window.location.href = secondLink;
           return;
         }
       }
 
-      if (step === '2' || linkCount === 1) {
-        var startMs = step === '2'
-          ? parseInt(params.get('t2') || sessionStorage.getItem('eh_step2_start') || '0', 10)
-          : parseInt(params.get('t') || sessionStorage.getItem('eh_step1_start') || '0', 10);
-        var elapsed = startMs > 0 ? Math.floor((nowMs - startMs) / 1000) : 0;
-
-        if (elapsed < perLinkMinSec) {
-          document.getElementById('keySelectState').style.display = 'none';
-          document.getElementById('keyResultState').style.display = 'block';
-          switchTab('key');
-          document.getElementById('keyResultTitle').textContent = 'Access Denied';
-          document.getElementById('keyMetaText').textContent = gameName + ' • ' + durLabel + ' • Link ' + (step === '2' ? '2 of 2' : '1 of 1') + ' (3m Limit)';
-          document.getElementById('generatedKeyText').textContent = "DON'T BYPASS KID";
-          document.getElementById('copyKeyBtn').style.display = 'none';
-          return;
-        }
+      showUnlockedKey(unlockedKey, gameName, durLabel);
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
       }
-
-      recordKey({
-        key: unlockedKey,
-        timeLabel: durLabel,
-        device: 'ANY',
-        createdAt: nowMs
-      });
-
-      document.getElementById('keySelectState').style.display = 'none';
-      document.getElementById('keyResultState').style.display = 'block';
-      switchTab('key');
-      document.getElementById('keyResultTitle').textContent = 'Your Access Key';
-      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
-      document.getElementById('generatedKeyText').textContent = unlockedKey;
-      document.getElementById('copyKeyBtn').style.display = 'flex';
     }
 
     function copyToClipboard(text, message) {

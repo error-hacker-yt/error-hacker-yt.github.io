@@ -1352,7 +1352,7 @@
         (function(k) {
           var devices = Array.isArray(k.devices) ? k.devices : [];
           var usedCount = devices.length;
-          var isUnlimitedDev = k.maxDevices === 0;
+          var isUnlimitedDev = k.maxDevices === 0 || (k.key && k.key.indexOf('-UNL') !== -1);
           var maxLabel = isUnlimitedDev ? '∞' : String(k.maxDevices || 1);
           var countRatio = usedCount + '/' + maxLabel;
           var statusText = usedCount > 0 ? ('Added (' + countRatio + ')') : ('No Device (' + countRatio + ')');
@@ -1406,28 +1406,40 @@
           addDevBtn.className = 'mini-btn ghost';
           addDevBtn.textContent = isUnlimitedDev ? '+ Device (∞)' : '+ Bind Device';
           addDevBtn.onclick = function() {
-            if (!isUnlimitedDev && usedCount >= (k.maxDevices || 1)) {
-              showToast('Device Limit Full (' + countRatio + ')');
+            var cur = loadKeys();
+            var targetIdx = -1;
+            for (var j = 0; j < cur.length; j++) {
+              if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
+                targetIdx = j;
+                break;
+              }
+            }
+            if (targetIdx === -1) return;
+
+            var entry = normalizeKeyEntry(cur[targetIdx]);
+            var curUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
+            var curLimit = entry.maxDevices || 1;
+
+            if (!curUnlimited && entry.devices.length >= curLimit) {
+              showToast('Device Limit Full (' + entry.devices.length + '/' + curLimit + ')');
               return;
             }
-            var newDev = prompt('Enter Device ID / Name to bind:');
+
+            var newDev = prompt('Enter Device ID / Android ID to bind:');
             if (newDev !== null && newDev.trim() !== '') {
               var cleanDev = newDev.trim().replace(/\s+/g, '');
-              var cur = loadKeys();
-              for (var j = 0; j < cur.length; j++) {
-                if (cur[j].key === k.key && cur[j].createdAt === k.createdAt) {
-                  if (cur[j].devices.indexOf(cleanDev) === -1) {
-                    cur[j].devices.push(cleanDev);
-                  }
-                  if (!isUnlimitedDev && (cur[j].maxDevices || 1) === 1 && cur[j].key.indexOf('@') === -1) {
-                    cur[j].key = cur[j].key + '@' + cleanDev;
-                  }
-                  break;
-                }
+              if (entry.devices.indexOf(cleanDev) === -1) {
+                entry.devices.push(cleanDev);
               }
+              if (!curUnlimited && curLimit === 1) {
+                var atIdx = entry.key.indexOf('@');
+                var prefix = atIdx !== -1 ? entry.key.substring(0, atIdx) : entry.key;
+                entry.key = prefix + '@' + cleanDev;
+              }
+              cur[targetIdx] = entry;
               saveKeys(cur);
               renderAdminKeys();
-              showToast('Device Added');
+              showToast('Bound: ' + cleanDev);
             }
           };
 
@@ -1438,7 +1450,7 @@
           resetDevBtn.onclick = function() {
             var cur = loadKeys();
             for (var j = 0; j < cur.length; j++) {
-              if (cur[j].key === k.key && cur[j].createdAt === k.createdAt) {
+              if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
                 cur[j].devices = [];
                 var atIdx = cur[j].key.indexOf('@');
                 if (atIdx !== -1) {
@@ -1539,11 +1551,15 @@
         baseKey = 'ERROR-' + durMode + '-' + rand4;
       }
 
+      if (maxDevicesVal === 0 && baseKey.indexOf('-UNL') === -1) {
+        baseKey += '-UNL';
+      }
+
       var boundDevices = [];
       if (deviceInput) {
         var cleanDev = deviceInput.replace(/\s+/g, '');
         boundDevices.push(cleanDev);
-        if (maxDevicesVal === 1) {
+        if (maxDevicesVal === 1 && baseKey.indexOf('@') === -1) {
           baseKey += '@' + cleanDev;
         }
       }

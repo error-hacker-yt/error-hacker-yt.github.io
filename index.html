@@ -442,11 +442,12 @@
       padding: 18px 14px;
       margin: 18px 0 20px;
       font-family: "SF Mono", Menlo, Monaco, Consolas, monospace;
-      font-size: 20px;
+      font-size: 17px;
       font-weight: 800;
-      letter-spacing: 1px;
+      letter-spacing: 0.6px;
       color: var(--text-primary);
       user-select: all;
+      word-break: break-all;
     }
 
     .key-btn-stack {
@@ -916,7 +917,7 @@
 
         <div id="keySelectState">
           <h2>Generate Access Key</h2>
-          <p class="key-desc">Select your game version and key validity duration below to generate an instant VIP login key.</p>
+          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock to 1 device (Model + IP).</p>
 
           <div class="selector-label">Select Game</div>
           <div class="segmented-control">
@@ -947,7 +948,7 @@
 
         <div id="keyResultState" style="display: none;">
           <h2 id="keyResultTitle">Your Access Key</h2>
-          <p class="key-desc" id="keyMetaText">Free Fire • Valid for 12 Hours</p>
+          <p class="key-desc" id="keyMetaText">Free Fire • Valid for 12 Hours • 1 Device (Model + IP)</p>
 
           <div class="key-output-box" id="generatedKeyText">ERROR-12H-ABCD</div>
 
@@ -1000,16 +1001,11 @@
         <div class="admin-box-title">Key Limit &amp; Create Key</div>
         <input type="number" class="admin-input" id="maxKeysLimitInput" placeholder="Max Keys Limit (e.g. 50, 0 = Unlimited)" min="0" />
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
-        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device Model / Android ID / HWID (optional)" />
-        <select class="admin-input" id="customKeyDeviceLimit">
-          <option value="1">1 Device Limit (0/1 - 1/1)</option>
-          <option value="2">2 Devices Limit (0/2 - 2/2)</option>
-          <option value="5">5 Devices Limit (0/5 - 5/5)</option>
-          <option value="0">Unlimited Devices (0/∞ - ∞)</option>
-        </select>
+        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device Model (e.g. SM-A546B)" />
+        <input type="text" class="admin-input" id="customKeyIp" placeholder="Device IP (e.g. 103.4.1.10)" />
         <select class="admin-input" id="customKeyLockMode">
-          <option value="AUTO_LOCK">Extra Option: Lock First Device (@Device)</option>
-          <option value="NO_LOCK">Extra Option: Keep Key Clean (No @Suffix)</option>
+          <option value="AUTO_LOCK">Extra Option: Lock 1 Device (@Model_IP)</option>
+          <option value="NO_LOCK">Extra Option: Lock 1 Device (Keep Base Key)</option>
         </select>
         <select class="admin-input" id="customKeyDuration">
           <option value="UNLIMITED">Unlimited Time</option>
@@ -1036,7 +1032,7 @@
             <span>Refresh</span>
           </button>
         </div>
-        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key or device info..." oninput="onAdminSearchInput()" />
+        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key, model, or IP..." oninput="onAdminSearchInput()" />
         <div id="adminKeysList"></div>
         <div class="pagination-bar" id="adminKeysPagination"></div>
         <div class="page-info" id="adminKeysPageInfo"></div>
@@ -1254,20 +1250,17 @@
 
     function normalizeKeyEntry(k) {
       if (!k || typeof k !== 'object') return k;
-      if (!Array.isArray(k.devices)) {
-        k.devices = [];
-        if (k.device && k.device !== 'ANY' && k.device !== 'NONE') {
-          k.devices.push(k.device);
-        }
+      k.maxDevices = 1;
+      if (!Array.isArray(k.devices)) k.devices = [];
+      if (!Array.isArray(k.deviceRecords)) k.deviceRecords = [];
+      if (!k.activeLock && k.deviceRecords.length > 0) {
+        k.activeLock = k.deviceRecords[0];
       }
-      if (!Array.isArray(k.deviceRecords)) {
-        k.deviceRecords = [];
-        for (var i = 0; i < k.devices.length; i++) {
-          k.deviceRecords.push({ label: k.devices[i] });
-        }
+      if (k.activeLock && k.devices.length === 0) {
+        k.devices = [k.activeLock.label || ('Model: ' + (k.activeLock.device_model || '') + ' | IP: ' + (k.activeLock.ip || ''))];
       }
-      if (typeof k.maxDevices !== 'number' || isNaN(k.maxDevices)) {
-        k.maxDevices = (k.device === 'ANY' && k.timeLabel === 'Unlimited') ? 0 : 1;
+      if (k.devices.length > 1) {
+        k.devices = [k.devices[0]];
       }
       if (typeof k.autoLockFirstDevice !== 'boolean') {
         k.autoLockFirstDevice = true;
@@ -1320,59 +1313,57 @@
       var src = (loginData && typeof loginData === 'object') ? loginData : {};
       var model = String(src.device_model || src.deviceModel || src.model || '').trim();
       var brand = String(src.device_brand || src.deviceBrand || src.brand || '').trim();
+      var ip = String(src.ip || src.device_ip || src.client_ip || '').trim();
       var aid = String(src.android_id || src.androidId || src.aid || '').trim();
       var hwid = String(src.hwid || src.UUID || src.uuid || '').trim();
 
-      var parts = [];
-      if (model) {
-        parts.push(brand ? (brand + ' ' + model) : model);
-      } else if (brand) {
-        parts.push(brand);
+      var fullModel = model || brand || '';
+      if (brand && model && model.toLowerCase().indexOf(brand.toLowerCase()) !== 0) {
+        fullModel = brand + ' ' + model;
       }
-      if (aid) parts.push('ID:' + aid);
-      if (hwid && hwid !== aid) parts.push('HWID:' + hwid);
 
-      var label = parts.join(' | ').replace(/\s+/g, ' ').trim();
-      var lockToken = (aid || model || hwid).replace(/\s+/g, '');
+      var label = (fullModel && ip) ? ('Model: ' + fullModel + ' | IP: ' + ip) : '';
+      var lockTag = (fullModel && ip) ? (fullModel + '_' + ip).replace(/[^A-Za-z0-9._-]/g, '') : '';
 
       return {
         key: String(src.key || src.login_key || '').trim(),
-        device_model: model,
-        device_brand: brand,
+        device_model: fullModel,
+        ip: ip,
         android_id: aid,
         hwid: hwid,
         label: label,
-        lockToken: lockToken
+        lockTag: lockTag
       };
     }
 
     function bindDeviceToKeyEntry(entry, info) {
-      var isUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
-      var limit = entry.maxDevices || 1;
+      entry.maxDevices = 1;
+      if (!info.device_model || !info.ip) {
+        return { ok: false, reason: 'Need Both Device Model & IP' };
+      }
 
-      var exists = false;
-      for (var d = 0; d < entry.devices.length; d++) {
-        if (entry.devices[d].toLowerCase() === info.label.toLowerCase()) {
-          exists = true;
-          break;
+      var curLock = entry.activeLock || (entry.deviceRecords && entry.deviceRecords.length > 0 ? entry.deviceRecords[0] : null);
+      if (curLock && entry.devices.length >= 1) {
+        var sameModel = String(curLock.device_model || '').toLowerCase() === info.device_model.toLowerCase();
+        var sameIp = String(curLock.ip || '').toLowerCase() === info.ip.toLowerCase();
+        if (sameModel && sameIp) {
+          return { ok: true, alreadyBound: true };
         }
+        return { ok: false, reason: '1-Device Limit Full (Locked to Model + IP)' };
       }
 
-      if (exists) {
-        return { ok: true, alreadyBound: true };
-      }
+      entry.activeLock = {
+        device_model: info.device_model,
+        ip: info.ip,
+        label: info.label
+      };
+      entry.devices = [info.label];
+      entry.deviceRecords = [info];
 
-      if (!isUnlimited && entry.devices.length >= limit) {
-        return { ok: false, reason: 'Device Limit Full (' + entry.devices.length + '/' + limit + ')' };
-      }
-
-      entry.devices.push(info.label);
-      entry.deviceRecords.push(info);
-
-      if (!isUnlimited && limit === 1 && entry.autoLockFirstDevice !== false && info.lockToken) {
+      if (entry.autoLockFirstDevice !== false && info.lockTag) {
         var atIdx = entry.key.indexOf('@');
         var prefix = atIdx !== -1 ? entry.key.substring(0, atIdx) : entry.key;
-        entry.key = prefix + '@' + info.lockToken;
+        entry.key = prefix + '@' + info.lockTag;
       }
 
       return { ok: true, alreadyBound: false };
@@ -1380,7 +1371,10 @@
 
     function syncDeviceFromLoginData(loginData) {
       var info = extractLoginDeviceInfo(loginData);
-      if (!info.label) return false;
+      if (!info.device_model || !info.ip) {
+        showToast('Need Both Device Model & IP');
+        return false;
+      }
 
       var cur = loadKeys();
       var targetIdx = -1;
@@ -1402,7 +1396,7 @@
           }
           cur.unshift(normalizeKeyEntry({
             key: cleanKey,
-            timeLabel: 'Login Device Sync',
+            timeLabel: '1-Device Locked',
             devices: [],
             deviceRecords: [],
             maxDevices: 1,
@@ -1445,17 +1439,18 @@
         key: pickParam('key') || pickParam('login_key'),
         device_model: pickParam('device_model') || pickParam('model'),
         device_brand: pickParam('device_brand') || pickParam('brand'),
+        ip: pickParam('ip') || pickParam('device_ip'),
         android_id: pickParam('android_id') || pickParam('androidId'),
         hwid: pickParam('hwid') || pickParam('uuid')
       };
 
-      if (!payload.key && !payload.device_model && !payload.device_brand && !payload.android_id && !payload.hwid) {
+      if (!payload.key && !payload.device_model && !payload.ip) {
         return false;
       }
 
       var synced = syncDeviceFromLoginData(payload);
       if (synced) {
-        showToast('Device Count Updated');
+        showToast('Locked 1/1 (Model + IP)');
       }
       return synced;
     }
@@ -1680,9 +1675,7 @@
       for (var i = startIdx; i < endIdx; i++) {
         (function(k) {
           var devices = Array.isArray(k.devices) ? k.devices : [];
-          var usedCount = devices.length;
-          var isUnlimitedDev = k.maxDevices === 0 || (k.key && k.key.indexOf('-UNL') !== -1);
-          var maxLabel = isUnlimitedDev ? '∞' : String(k.maxDevices || 1);
+          var usedCount = devices.length > 0 ? 1 : 0;
 
           var box = document.createElement('div');
           box.className = 'admin-row-item';
@@ -1696,9 +1689,7 @@
 
           var badge = document.createElement('span');
           badge.className = 'device-pill' + (usedCount > 0 ? ' active-device' : '');
-          badge.innerHTML = isUnlimitedDev
-            ? ('<span>' + usedCount + '/&#8734;</span>')
-            : ('<span>' + usedCount + '/' + maxLabel + '</span>');
+          badge.textContent = usedCount + '/1';
 
           topRow.appendChild(title);
           topRow.appendChild(badge);
@@ -1707,7 +1698,7 @@
           if (usedCount > 0) {
             var devInfo = document.createElement('div');
             devInfo.className = 'admin-item-sub';
-            devInfo.textContent = 'Devices (' + usedCount + '): ' + devices.join(' • ');
+            devInfo.textContent = 'Locked: ' + devices[0];
             box.appendChild(devInfo);
           }
 
@@ -1725,7 +1716,7 @@
           var addDevBtn = document.createElement('button');
           addDevBtn.type = 'button';
           addDevBtn.className = 'mini-btn ghost';
-          addDevBtn.textContent = isUnlimitedDev ? '+ Device (∞)' : '+ Bind Device';
+          addDevBtn.textContent = '+ Bind Model & IP';
           addDevBtn.onclick = function() {
             var cur = loadKeys();
             var targetIdx = -1;
@@ -1738,35 +1729,26 @@
             if (targetIdx === -1) return;
 
             var entry = normalizeKeyEntry(cur[targetIdx]);
-            var curUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
-            var curLimit = entry.maxDevices || 1;
+            var inModel = prompt('Enter Device Model (e.g. SM-A546B):');
+            if (inModel === null || inModel.trim() === '') return;
+            var inIp = prompt('Enter Device IP (e.g. 103.4.1.10):');
+            if (inIp === null || inIp.trim() === '') return;
 
-            if (!curUnlimited && entry.devices.length >= curLimit) {
-              showToast('Device Limit Full (' + entry.devices.length + '/' + curLimit + ')');
+            var info = extractLoginDeviceInfo({
+              key: entry.key,
+              device_model: inModel.trim(),
+              ip: inIp.trim()
+            });
+
+            var res = bindDeviceToKeyEntry(entry, info);
+            if (!res.ok) {
+              showToast(res.reason);
               return;
             }
-
-            var newDev = prompt('Enter Device Model | ID:AndroidID | HWID:');
-            if (newDev !== null && newDev.trim() !== '') {
-              var info = extractLoginDeviceInfo({
-                key: entry.key,
-                device_model: newDev.trim(),
-                android_id: newDev.trim(),
-                hwid: newDev.trim()
-              });
-              if (!info.label) info.label = newDev.trim();
-              if (!info.lockToken) info.lockToken = newDev.trim().replace(/\s+/g, '');
-
-              var res = bindDeviceToKeyEntry(entry, info);
-              if (!res.ok) {
-                showToast(res.reason);
-                return;
-              }
-              cur[targetIdx] = entry;
-              saveKeys(cur);
-              renderAdminKeys();
-              showToast('Device Added');
-            }
+            cur[targetIdx] = entry;
+            saveKeys(cur);
+            renderAdminKeys();
+            showToast(res.alreadyBound ? 'Matches Locked Model + IP' : 'Locked 1/1 (Model + IP)');
           };
 
           var resetDevBtn = document.createElement('button');
@@ -1779,6 +1761,7 @@
               if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
                 cur[j].devices = [];
                 cur[j].deviceRecords = [];
+                cur[j].activeLock = null;
                 var atIdx = cur[j].key.indexOf('@');
                 if (atIdx !== -1) {
                   cur[j].key = cur[j].key.substring(0, atIdx);
@@ -1788,7 +1771,7 @@
             }
             saveKeys(cur);
             renderAdminKeys();
-            showToast('Device Reset');
+            showToast('Device Reset (0/1)');
           };
 
           var delBtn = document.createElement('button');
@@ -1859,8 +1842,8 @@
       }
 
       var nameInput = document.getElementById('customKeyName').value.trim();
-      var deviceInput = document.getElementById('customKeyDevice').value.trim();
-      var maxDevicesVal = parseInt(document.getElementById('customKeyDeviceLimit').value || '1', 10);
+      var modelInput = document.getElementById('customKeyDevice').value.trim();
+      var ipInput = document.getElementById('customKeyIp').value.trim();
       var lockMode = document.getElementById('customKeyLockMode').value;
       var durMode = document.getElementById('customKeyDuration').value;
       var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
@@ -1883,24 +1866,25 @@
         baseKey = 'ERROR-' + durMode + '-' + rand4;
       }
 
-      if (maxDevicesVal === 0 && baseKey.indexOf('-UNL') === -1) {
-        baseKey += '-UNL';
-      }
-
       var boundDevices = [];
       var records = [];
-      if (deviceInput) {
+      var activeLock = null;
+
+      if (modelInput && ipInput) {
         var info = extractLoginDeviceInfo({
           key: baseKey,
-          device_model: deviceInput,
-          android_id: deviceInput,
-          hwid: deviceInput
+          device_model: modelInput,
+          ip: ipInput
         });
-        var label = info.label || deviceInput;
-        boundDevices.push(label);
-        records.push(info);
-        if (maxDevicesVal === 1 && lockMode === 'AUTO_LOCK' && baseKey.indexOf('@') === -1) {
-          baseKey += '@' + deviceInput.replace(/\s+/g, '');
+        activeLock = {
+          device_model: info.device_model,
+          ip: info.ip,
+          label: info.label
+        };
+        boundDevices = [info.label];
+        records = [info];
+        if (lockMode === 'AUTO_LOCK' && info.lockTag && baseKey.indexOf('@') === -1) {
+          baseKey = baseKey + '@' + info.lockTag;
         }
       }
 
@@ -1914,7 +1898,8 @@
         timeLabel: timeLabel,
         devices: boundDevices,
         deviceRecords: records,
-        maxDevices: maxDevicesVal,
+        activeLock: activeLock,
+        maxDevices: 1,
         autoLockFirstDevice: lockMode === 'AUTO_LOCK',
         createdAt: Date.now()
       });
@@ -1922,6 +1907,7 @@
       if (created) {
         document.getElementById('customKeyName').value = '';
         document.getElementById('customKeyDevice').value = '';
+        document.getElementById('customKeyIp').value = '';
         document.getElementById('customKeyHours').value = '';
         showToast('Created: ' + baseKey);
       }
@@ -1995,23 +1981,56 @@
         });
     }
 
-    function showUnlockedKey(finalKey, gameName, durLabel) {
-      recordKey({
-        key: finalKey,
+    function fetchClientIpQuick() {
+      return fetch('https://api.ipify.org?format=json')
+        .then(function(r) { return r.json(); })
+        .then(function(d) { return d && d.ip ? String(d.ip).trim() : ''; })
+        .catch(function() { return ''; });
+    }
+
+    function showUnlockedKey(finalKey, gameName, durLabel, loginDevice) {
+      var boundDevices = [];
+      var records = [];
+      var activeLock = null;
+      var storedKey = finalKey;
+
+      if (loginDevice && loginDevice.device_model && loginDevice.ip) {
+        var info = extractLoginDeviceInfo(loginDevice);
+        if (info.device_model && info.ip) {
+          activeLock = {
+            device_model: info.device_model,
+            ip: info.ip,
+            label: info.label
+          };
+          boundDevices = [info.label];
+          records = [info];
+          if (info.lockTag && storedKey.indexOf('@') === -1) {
+            storedKey = storedKey + '@' + info.lockTag;
+          }
+        }
+      }
+
+      var saved = recordKey({
+        key: storedKey,
+        baseKey: finalKey,
         timeLabel: durLabel,
-        devices: [],
-        deviceRecords: [],
+        devices: boundDevices,
+        deviceRecords: records,
+        activeLock: activeLock,
         maxDevices: 1,
         autoLockFirstDevice: true,
         createdAt: Date.now()
       });
+
+      if (!saved) return;
+
       document.getElementById('keySelectState').style.display = 'none';
       document.getElementById('keyStep2State').style.display = 'none';
       document.getElementById('keyResultState').style.display = 'block';
       switchTab('key');
       document.getElementById('keyResultTitle').textContent = 'Your Access Key';
-      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel;
-      document.getElementById('generatedKeyText').textContent = finalKey;
+      document.getElementById('keyMetaText').textContent = gameName + ' • Valid for ' + durLabel + ' • 1 Device (Model + IP)';
+      document.getElementById('generatedKeyText').textContent = storedKey;
       document.getElementById('copyKeyBtn').style.display = 'flex';
     }
 
@@ -2060,9 +2079,12 @@
         : '';
 
       if (!canRedirect) {
-        btn.disabled = false;
-        btn.textContent = 'Generate Key';
-        showUnlockedKey(finalKey, gameName, durLabel);
+        fetchClientIpQuick().then(function(ip) {
+          btn.disabled = false;
+          btn.textContent = 'Generate Key';
+          var dev = (ip && navigator.userAgent) ? { device_model: navigator.platform || 'WebDevice', ip: ip } : null;
+          showUnlockedKey(finalKey, gameName, durLabel, dev);
+        });
         return;
       }
 
@@ -2084,8 +2106,11 @@
         var link2 = links[1] && links[1].indexOf('http') === 0 ? links[1] : '';
 
         if (!link1 && !link2) {
-          showUnlockedKey(finalKey, gameName, durLabel);
-          showToast('Key Generated');
+          fetchClientIpQuick().then(function(ip) {
+            var dev = (ip && navigator.userAgent) ? { device_model: navigator.platform || 'WebDevice', ip: ip } : null;
+            showUnlockedKey(finalKey, gameName, durLabel, dev);
+            showToast('Key Generated');
+          });
           return;
         }
 
@@ -2126,7 +2151,10 @@
 
       sessionStorage.removeItem('eh_second_link');
       sessionStorage.removeItem('eh_step2_fallback_url');
-      showUnlockedKey(unlockedKey, gameName, durLabel);
+      var devModel = params.get('device_model') || '';
+      var devIp = params.get('ip') || '';
+      var devObj = (devModel && devIp) ? { device_model: devModel, ip: devIp } : null;
+      showUnlockedKey(unlockedKey, gameName, durLabel, devObj);
       if (window.history && window.history.replaceState) {
         window.history.replaceState({}, document.title, window.location.pathname);
       }

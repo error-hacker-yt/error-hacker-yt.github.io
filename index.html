@@ -941,7 +941,7 @@
       <div class="admin-box">
         <div class="admin-box-title">Create Custom / Unlimited Key</div>
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
-        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device ID / HWID (optional)" />
+        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device Model / Android ID / HWID (optional)" />
         <select class="admin-input" id="customKeyDeviceLimit">
           <option value="1">1 Device Limit (0/1 - 1/1)</option>
           <option value="0">Unlimited Devices (0/∞ - ∞)</option>
@@ -1080,6 +1080,12 @@
           k.devices.push(k.device);
         }
       }
+      if (!Array.isArray(k.deviceRecords)) {
+        k.deviceRecords = [];
+        for (var i = 0; i < k.devices.length; i++) {
+          k.deviceRecords.push({ label: k.devices[i] });
+        }
+      }
       if (typeof k.maxDevices !== 'number') {
         k.maxDevices = (k.device === 'ANY' && k.timeLabel === 'Unlimited') ? 0 : 1;
       }
@@ -1116,6 +1122,113 @@
       saveKeys(list);
       currentKeyPage = 1;
       renderAdminKeys();
+    }
+
+    // Builds device label from login.h fields (device_model, device_brand, android_id, hwid)
+    function formatLoginDeviceLabel(loginData) {
+      var model = (loginData.device_model || loginData.deviceModel || '').trim();
+      var brand = (loginData.device_brand || loginData.deviceBrand || '').trim();
+      var aid = (loginData.android_id || loginData.androidId || '').trim();
+      var hwid = (loginData.hwid || loginData.UUID || '').trim();
+
+      var parts = [];
+      if (model) {
+        parts.push(brand ? (brand + ' ' + model) : model);
+      } else if (brand) {
+        parts.push(brand);
+      }
+      if (aid) parts.push(aid);
+      else if (hwid) parts.push(hwid);
+
+      return parts.join(' • ').replace(/\s+/g, ' ').trim();
+    }
+
+    function syncDeviceFromLoginData(loginData) {
+      if (!loginData || typeof loginData !== 'object') return false;
+      var rawKey = (loginData.key || '').trim();
+      if (!rawKey) return false;
+
+      var cleanKey = rawKey.split('@')[0].trim();
+      var label = formatLoginDeviceLabel(loginData);
+      if (!label) return false;
+
+      var cur = loadKeys();
+      var foundIdx = -1;
+      for (var i = 0; i < cur.length; i++) {
+        var kBase = (cur[i].key || '').split('@')[0].trim();
+        if (kBase === cleanKey || cur[i].key === rawKey) {
+          foundIdx = i;
+          break;
+        }
+      }
+
+      if (foundIdx === -1) {
+        cur.unshift(normalizeKeyEntry({
+          key: cleanKey,
+          timeLabel: 'Portal / Login Sync',
+          devices: [],
+          deviceRecords: [],
+          maxDevices: 1,
+          createdAt: Date.now()
+        }));
+        foundIdx = 0;
+      }
+
+      var entry = normalizeKeyEntry(cur[foundIdx]);
+      var isUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
+      var limit = entry.maxDevices || 1;
+
+      var exists = false;
+      for (var d = 0; d < entry.devices.length; d++) {
+        if (entry.devices[d].toLowerCase() === label.toLowerCase()) {
+          exists = true;
+          break;
+        }
+      }
+
+      if (!exists) {
+        if (!isUnlimited && entry.devices.length >= limit) {
+          return false;
+        }
+        entry.devices.push(label);
+        entry.deviceRecords.push({
+          device_model: (loginData.device_model || '').trim(),
+          device_brand: (loginData.device_brand || '').trim(),
+          android_id: (loginData.android_id || '').trim(),
+          hwid: (loginData.hwid || '').trim(),
+          label: label
+        });
+      }
+
+      cur[foundIdx] = entry;
+      saveKeys(cur);
+      renderAdminKeys();
+      return true;
+    }
+
+    window.syncDeviceFromLoginData = syncDeviceFromLoginData;
+
+    function checkLoginDeviceParams() {
+      var params = new URLSearchParams(window.location.search);
+      var keyParam = params.get('key') || params.get('login_key');
+      var modelParam = params.get('device_model') || params.get('model');
+      var brandParam = params.get('device_brand') || params.get('brand');
+      var aidParam = params.get('android_id') || params.get('androidId');
+      var hwidParam = params.get('hwid') || params.get('uuid');
+
+      if (!keyParam && !modelParam && !aidParam && !hwidParam) return;
+
+      var synced = syncDeviceFromLoginData({
+        key: keyParam || '',
+        device_model: modelParam || '',
+        device_brand: brandParam || '',
+        android_id: aidParam || '',
+        hwid: hwidParam || ''
+      });
+
+      if (synced) {
+        showToast('Device Counted');
+      }
     }
 
     function renderApksView() {
@@ -1333,7 +1446,6 @@
           var usedCount = devices.length;
           var isUnlimitedDev = k.maxDevices === 0 || (k.key && k.key.indexOf('-UNL') !== -1);
           var maxLabel = isUnlimitedDev ? '∞' : String(k.maxDevices || 1);
-          var countRatio = usedCount + '/' + maxLabel;
 
           var box = document.createElement('div');
           box.className = 'admin-row-item';
@@ -1389,16 +1501,18 @@
               return;
             }
 
-            var newDev = prompt('Enter Device ID:');
+            var newDev = prompt('Enter Device Model / Android ID / HWID:');
             if (newDev !== null && newDev.trim() !== '') {
-              var cleanDev = newDev.trim().replace(/\s+/g, '');
+              var cleanDev = newDev.trim();
               if (entry.devices.indexOf(cleanDev) === -1) {
                 entry.devices.push(cleanDev);
+                entry.deviceRecords.push({ label: cleanDev });
               }
               if (!curUnlimited && curLimit === 1) {
                 var atIdx = entry.key.indexOf('@');
                 var prefix = atIdx !== -1 ? entry.key.substring(0, atIdx) : entry.key;
-                entry.key = prefix + '@' + cleanDev;
+                var lockToken = cleanDev.replace(/\s+/g, '');
+                entry.key = prefix + '@' + lockToken;
               }
               cur[targetIdx] = entry;
               saveKeys(cur);
@@ -1416,6 +1530,7 @@
             for (var j = 0; j < cur.length; j++) {
               if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
                 cur[j].devices = [];
+                cur[j].deviceRecords = [];
                 var atIdx = cur[j].key.indexOf('@');
                 if (atIdx !== -1) {
                   cur[j].key = cur[j].key.substring(0, atIdx);
@@ -1518,11 +1633,12 @@
       }
 
       var boundDevices = [];
+      var records = [];
       if (deviceInput) {
-        var cleanDev = deviceInput.replace(/\s+/g, '');
-        boundDevices.push(cleanDev);
+        boundDevices.push(deviceInput);
+        records.push({ label: deviceInput });
         if (maxDevicesVal === 1 && baseKey.indexOf('@') === -1) {
-          baseKey += '@' + cleanDev;
+          baseKey += '@' + deviceInput.replace(/\s+/g, '');
         }
       }
 
@@ -1535,6 +1651,7 @@
         key: baseKey,
         timeLabel: timeLabel,
         devices: boundDevices,
+        deviceRecords: records,
         maxDevices: maxDevicesVal,
         createdAt: Date.now()
       });
@@ -1616,6 +1733,7 @@
         key: finalKey,
         timeLabel: durLabel,
         devices: [],
+        deviceRecords: [],
         maxDevices: 1,
         createdAt: Date.now()
       });
@@ -1784,6 +1902,7 @@
     }
 
     renderApksView();
+    checkLoginDeviceParams();
     checkCompletedKeyFromUrl();
   </script>
 </body>

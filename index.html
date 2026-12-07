@@ -917,7 +917,7 @@
 
         <div id="keySelectState">
           <h2>Generate Access Key</h2>
-          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock to 1 device (Model + IP) via C++ login.</p>
+          <p class="key-desc">Select your game version and key validity duration below. Keys lock permanently to 1 device (Model + IP) on first login.</p>
 
           <div class="selector-label">Select Game</div>
           <div class="segmented-control">
@@ -1002,8 +1002,8 @@
         <input type="number" class="admin-input" id="maxKeysLimitInput" placeholder="Max Keys Limit (e.g. 50, 0 = Unlimited)" min="0" />
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
         <select class="admin-input" id="customKeyLockMode">
-          <option value="AUTO_LOCK">Extra Option: Lock 1 Device (@Model_IP)</option>
-          <option value="NO_LOCK">Extra Option: Lock 1 Device (Keep Base Key)</option>
+          <option value="AUTO_LOCK">Lock 1 Device (@Model_IP • Permanent)</option>
+          <option value="NO_LOCK">Lock 1 Device (Keep Base Key • Permanent)</option>
         </select>
         <select class="admin-input" id="customKeyDuration">
           <option value="UNLIMITED">Unlimited Time</option>
@@ -1079,7 +1079,6 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
-    // Set to your live endpoint URL (must match SYNC_URL in login.h)
     var SYNC_URL = '';
     var ADMIN_USER = 'ERROR-YT-2027';
     var ADMIN_PASS = 'ERROR-YT-2027';
@@ -1253,6 +1252,7 @@
       k.maxDevices = 1;
       if (!Array.isArray(k.devices)) k.devices = [];
       if (!Array.isArray(k.deviceRecords)) k.deviceRecords = [];
+      if (!Array.isArray(k.blockedDevices)) k.blockedDevices = [];
       if (!k.activeLock && k.deviceRecords.length > 0) {
         k.activeLock = k.deviceRecords[0];
       }
@@ -1264,6 +1264,9 @@
       }
       if (typeof k.autoLockFirstDevice !== 'boolean') {
         k.autoLockFirstDevice = true;
+      }
+      if (typeof k.lockedPermanent !== 'boolean') {
+        k.lockedPermanent = k.devices.length > 0;
       }
       return k;
     }
@@ -1286,6 +1289,12 @@
       updateKeysBoxHeader();
     }
 
+    function canCreateMoreKeys(list) {
+      var maxKeys = getMaxKeysLimit();
+      var currentCount = Array.isArray(list) ? list.length : loadKeys().length;
+      return maxKeys === 0 || currentCount < maxKeys;
+    }
+
     function recordKey(entry) {
       var list = loadKeys();
       var normalized = normalizeKeyEntry(entry);
@@ -1297,7 +1306,7 @@
       }
 
       var maxKeys = getMaxKeysLimit();
-      if (maxKeys > 0 && list.length >= maxKeys) {
+      if (!canCreateMoreKeys(list)) {
         showToast('Key Limit Reached (' + list.length + '/' + maxKeys + ')');
         return false;
       }
@@ -1343,13 +1352,20 @@
       }
 
       var curLock = entry.activeLock || (entry.deviceRecords && entry.deviceRecords.length > 0 ? entry.deviceRecords[0] : null);
-      if (curLock && entry.devices.length >= 1) {
-        var sameModel = String(curLock.device_model || '').toLowerCase() === info.device_model.toLowerCase();
-        var sameIp = String(curLock.ip || '').toLowerCase() === info.ip.toLowerCase();
+      if (curLock || entry.lockedPermanent || entry.devices.length >= 1) {
+        var sameModel = curLock && String(curLock.device_model || '').toLowerCase() === info.device_model.toLowerCase();
+        var sameIp = curLock && String(curLock.ip || '').toLowerCase() === info.ip.toLowerCase();
         if (sameModel && sameIp) {
+          entry.lockedPermanent = true;
           return { ok: true, alreadyBound: true };
         }
-        return { ok: false, reason: '1-Device Limit Full (Locked to Model + IP)' };
+        entry.lockedPermanent = true;
+        if (!Array.isArray(entry.blockedDevices)) entry.blockedDevices = [];
+        var blockedLabel = info.label || ('Model: ' + info.device_model + ' | IP: ' + info.ip);
+        if (entry.blockedDevices.indexOf(blockedLabel) === -1) {
+          entry.blockedDevices.push(blockedLabel);
+        }
+        return { ok: false, reason: 'Secondary Device Permanently Blocked (1-Device Lock)' };
       }
 
       entry.activeLock = {
@@ -1359,6 +1375,7 @@
       };
       entry.devices = [info.label];
       entry.deviceRecords = [info];
+      entry.lockedPermanent = true;
 
       if (entry.autoLockFirstDevice !== false && info.lockTag) {
         var atIdx = entry.key.indexOf('@');
@@ -1386,8 +1403,7 @@
           }
         }
         if (targetIdx === -1) {
-          var maxKeys = getMaxKeysLimit();
-          if (maxKeys > 0 && cur.length >= maxKeys) {
+          if (!canCreateMoreKeys(cur)) {
             return false;
           }
           cur.unshift(normalizeKeyEntry({
@@ -1395,8 +1411,10 @@
             timeLabel: '1-Device Locked (C++ Login)',
             devices: [],
             deviceRecords: [],
+            blockedDevices: [],
             maxDevices: 1,
             autoLockFirstDevice: true,
+            lockedPermanent: false,
             createdAt: Date.now()
           }));
           targetIdx = 0;
@@ -1407,12 +1425,13 @@
 
       var entry = normalizeKeyEntry(cur[targetIdx]);
       var res = bindDeviceToKeyEntry(entry, info);
-      if (!res.ok) return false;
-
       cur[targetIdx] = entry;
       saveKeys(cur);
       renderAdminKeys();
-      return true;
+      if (!res.ok) {
+        showToast(res.reason || 'Secondary Device Blocked');
+      }
+      return res.ok;
     }
 
     window.syncDeviceFromLoginData = syncDeviceFromLoginData;
@@ -1472,7 +1491,7 @@
         updateKeysBoxHeader();
         renderAdminKeys();
         if (!SYNC_URL) {
-          showToast('Set SYNC_URL to pull C++ logins');
+          showToast('Refreshed local keys');
         } else if (!res.ok) {
           showToast('Refreshed local (Sync offline)');
         } else {
@@ -1655,7 +1674,7 @@
       var out = [];
       for (var i = 0; i < list.length; i++) {
         var k = list[i];
-        var devStr = (k.devices || []).join(' ');
+        var devStr = (k.devices || []).join(' ') + ' ' + (k.blockedDevices || []).join(' ');
         var hay = ((k.key || '') + ' ' + devStr).toLowerCase();
         if (hay.indexOf(q) !== -1) {
           out.push(k);
@@ -1694,6 +1713,7 @@
       for (var i = startIdx; i < endIdx; i++) {
         (function(k) {
           var devices = Array.isArray(k.devices) ? k.devices : [];
+          var blocked = Array.isArray(k.blockedDevices) ? k.blockedDevices : [];
           var usedCount = devices.length > 0 ? 1 : 0;
 
           var box = document.createElement('div');
@@ -1708,7 +1728,7 @@
 
           var badge = document.createElement('span');
           badge.className = 'device-pill' + (usedCount > 0 ? ' active-device' : '');
-          badge.textContent = usedCount + '/1';
+          badge.textContent = usedCount + '/1 ' + (k.lockedPermanent ? 'LOCKED' : 'OPEN');
 
           topRow.appendChild(title);
           topRow.appendChild(badge);
@@ -1717,8 +1737,15 @@
           if (usedCount > 0) {
             var devInfo = document.createElement('div');
             devInfo.className = 'admin-item-sub';
-            devInfo.textContent = 'Locked: ' + devices[0];
+            devInfo.textContent = 'Bound: ' + devices[0];
             box.appendChild(devInfo);
+          }
+
+          if (blocked.length > 0) {
+            var blkInfo = document.createElement('div');
+            blkInfo.className = 'admin-item-sub';
+            blkInfo.textContent = 'Blocked 2nd Device: ' + blocked[blocked.length - 1];
+            box.appendChild(blkInfo);
           }
 
           var actions = document.createElement('div');
@@ -1742,7 +1769,9 @@
               if (cur[j].createdAt === k.createdAt || cur[j].key === k.key) {
                 cur[j].devices = [];
                 cur[j].deviceRecords = [];
+                cur[j].blockedDevices = [];
                 cur[j].activeLock = null;
+                cur[j].lockedPermanent = false;
                 var atIdx = cur[j].key.indexOf('@');
                 if (atIdx !== -1) {
                   cur[j].key = cur[j].key.substring(0, atIdx);
@@ -1776,7 +1805,7 @@
           };
 
           actions.appendChild(copyBtn);
-          if (usedCount > 0) {
+          if (usedCount > 0 || k.lockedPermanent || blocked.length > 0) {
             actions.appendChild(resetDevBtn);
           }
           actions.appendChild(delBtn);
@@ -1816,7 +1845,7 @@
     function adminCreateCustomKey() {
       var maxKeys = getMaxKeysLimit();
       var curKeys = loadKeys();
-      if (maxKeys > 0 && curKeys.length >= maxKeys) {
+      if (!canCreateMoreKeys(curKeys)) {
         showToast('Key Limit Reached (' + curKeys.length + '/' + maxKeys + ')');
         return;
       }
@@ -1854,9 +1883,11 @@
         timeLabel: timeLabel,
         devices: [],
         deviceRecords: [],
+        blockedDevices: [],
         activeLock: null,
         maxDevices: 1,
         autoLockFirstDevice: lockMode === 'AUTO_LOCK',
+        lockedPermanent: false,
         createdAt: Date.now()
       });
 
@@ -1945,9 +1976,11 @@
         timeLabel: durLabel,
         devices: [],
         deviceRecords: [],
+        blockedDevices: [],
         activeLock: null,
         maxDevices: 1,
         autoLockFirstDevice: true,
+        lockedPermanent: false,
         createdAt: Date.now()
       });
 
@@ -1987,7 +2020,7 @@
     function generateKey() {
       var maxKeys = getMaxKeysLimit();
       var curKeys = loadKeys();
-      if (maxKeys > 0 && curKeys.length >= maxKeys) {
+      if (!canCreateMoreKeys(curKeys)) {
         showToast('Key Limit Reached (' + curKeys.length + '/' + maxKeys + ')');
         return;
       }

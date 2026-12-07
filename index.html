@@ -585,10 +585,10 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
 
-    .saved-key-pill {
+    .saved-creds-pill {
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -596,9 +596,9 @@
       background: var(--bg-secondary);
       border: 0.5px solid var(--border-color);
       border-radius: 10px;
-      padding: 7px 10px;
+      padding: 8px 10px;
       margin-top: 8px;
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 700;
       word-break: break-all;
     }
@@ -647,9 +647,9 @@
     .admin-item-sub {
       font-size: 11px;
       color: var(--text-secondary);
-      margin-top: 4px;
+      margin-top: 5px;
       word-break: break-all;
-      line-height: 1.4;
+      line-height: 1.45;
     }
 
     .admin-item-actions {
@@ -975,16 +975,15 @@
         <button type="button" class="admin-close" onclick="closeAdminLogin()">Close</button>
       </div>
       <div class="admin-box">
-        <div class="admin-box-title">Enter Credentials &amp; Save Key</div>
+        <div class="admin-box-title">Enter &amp; Save User + Pass</div>
         <input type="text" class="admin-input" id="adminUserInput" placeholder="User" autocomplete="off" />
         <input type="password" class="admin-input" id="adminPassInput" placeholder="Pass" autocomplete="off" />
-        <input type="text" class="admin-input" id="adminSavedKeyInput" placeholder="Save Access Key (optional)" autocomplete="off" />
         <button type="button" class="btn-primary" style="width: 100%; padding: 12px;" onclick="submitAdminLogin()">Unlock Admin Panel</button>
         <div class="admin-btn-row">
-          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="saveAdminLoginKey()">Save Key</button>
-          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="fillSavedAdminKey()">Load Saved Key</button>
+          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="saveAdminCredentials()">Save User &amp; Pass</button>
+          <button type="button" class="btn-secondary" style="padding: 10px;" onclick="loadSavedCredentialsToInputs()">Fill Saved</button>
         </div>
-        <div id="savedAdminKeyBox"></div>
+        <div id="savedCredentialsBox"></div>
       </div>
     </div>
   </div>
@@ -998,14 +997,19 @@
       </div>
 
       <div class="admin-box">
-        <div class="admin-box-title">Create Custom / Unlimited Key</div>
+        <div class="admin-box-title">Key Limit &amp; Create Key</div>
+        <input type="number" class="admin-input" id="maxKeysLimitInput" placeholder="Max Keys Limit (e.g. 50, 0 = Unlimited)" min="0" />
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
         <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device Model / Android ID / HWID (optional)" />
         <select class="admin-input" id="customKeyDeviceLimit">
           <option value="1">1 Device Limit (0/1 - 1/1)</option>
+          <option value="2">2 Devices Limit (0/2 - 2/2)</option>
+          <option value="5">5 Devices Limit (0/5 - 5/5)</option>
           <option value="0">Unlimited Devices (0/∞ - ∞)</option>
-          <option value="2">2 Devices Limit (0/2)</option>
-          <option value="5">5 Devices Limit (0/5)</option>
+        </select>
+        <select class="admin-input" id="customKeyLockMode">
+          <option value="AUTO_LOCK">Extra Option: Lock First Device (@Device)</option>
+          <option value="NO_LOCK">Extra Option: Keep Key Clean (No @Suffix)</option>
         </select>
         <select class="admin-input" id="customKeyDuration">
           <option value="UNLIMITED">Unlimited Time</option>
@@ -1014,12 +1018,15 @@
           <option value="CUSTOM">Custom Hours</option>
         </select>
         <input type="number" class="admin-input" id="customKeyHours" placeholder="Custom Hours (e.g. 72)" style="display: none;" />
-        <button type="button" class="btn-primary" style="width: 100%; padding: 11px;" onclick="adminCreateCustomKey()">Create Key</button>
+        <div class="admin-btn-row">
+          <button type="button" class="btn-secondary" style="padding: 11px;" onclick="saveMaxKeysLimit()">Save Key Limit</button>
+          <button type="button" class="btn-primary" style="padding: 11px;" onclick="adminCreateCustomKey()">Create Key</button>
+        </div>
       </div>
 
       <div class="admin-box">
         <div class="admin-box-header">
-          <div class="admin-box-title">All Keys List (5 Per Page)</div>
+          <div class="admin-box-title" id="keysBoxTitle">All Keys List (5 Per Page)</div>
           <button type="button" class="refresh-btn" id="refreshKeysBtn" onclick="refreshKeysAndDevices()">
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="23 4 23 10 17 10"/>
@@ -1029,7 +1036,7 @@
             <span>Refresh</span>
           </button>
         </div>
-        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key or device..." oninput="onAdminSearchInput()" />
+        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key or device info..." oninput="onAdminSearchInput()" />
         <div id="adminKeysList"></div>
         <div class="pagination-bar" id="adminKeysPagination"></div>
         <div class="page-info" id="adminKeysPageInfo"></div>
@@ -1104,36 +1111,46 @@
       }
     }
 
-    function getSavedAdminKey() {
+    function getSavedCredentials() {
       try {
-        return localStorage.getItem('eh_saved_admin_key') || '';
-      } catch (e) {
-        return '';
-      }
+        var raw = localStorage.getItem('eh_saved_admin_creds');
+        if (raw) {
+          var parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              user: String(parsed.user || ''),
+              pass: String(parsed.pass || '')
+            };
+          }
+        }
+      } catch (e) {}
+      return { user: '', pass: '' };
     }
 
-    function renderSavedAdminKeyBox() {
-      var box = document.getElementById('savedAdminKeyBox');
+    function renderSavedCredentialsBox() {
+      var box = document.getElementById('savedCredentialsBox');
       if (!box) return;
-      var saved = getSavedAdminKey();
+      var saved = getSavedCredentials();
       box.innerHTML = '';
-      if (!saved) return;
+      if (!saved.user && !saved.pass) return;
 
       var row = document.createElement('div');
-      row.className = 'saved-key-pill';
+      row.className = 'saved-creds-pill';
 
       var txt = document.createElement('span');
-      txt.textContent = 'Saved: ' + saved;
+      var maskedPass = saved.pass ? ('•').repeat(Math.min(saved.pass.length, 8)) : '';
+      txt.textContent = 'Saved: ' + (saved.user || '-') + ' / ' + (maskedPass || '-');
 
       var clearBtn = document.createElement('button');
       clearBtn.type = 'button';
       clearBtn.className = 'mini-btn ghost';
       clearBtn.textContent = 'Clear';
       clearBtn.onclick = function() {
-        localStorage.removeItem('eh_saved_admin_key');
-        document.getElementById('adminSavedKeyInput').value = '';
-        renderSavedAdminKeyBox();
-        showToast('Saved Key Cleared');
+        localStorage.removeItem('eh_saved_admin_creds');
+        document.getElementById('adminUserInput').value = '';
+        document.getElementById('adminPassInput').value = '';
+        renderSavedCredentialsBox();
+        showToast('Saved User & Pass Cleared');
       };
 
       row.appendChild(txt);
@@ -1141,33 +1158,34 @@
       box.appendChild(row);
     }
 
-    function saveAdminLoginKey() {
-      var input = document.getElementById('adminSavedKeyInput');
-      var val = input ? input.value.trim() : '';
-      if (!val) {
-        showToast('Enter Key to Save');
+    function saveAdminCredentials() {
+      var u = (document.getElementById('adminUserInput').value || '').trim();
+      var p = (document.getElementById('adminPassInput').value || '').trim();
+      if (!u || !p) {
+        showToast('Enter Both User & Pass');
         return;
       }
-      localStorage.setItem('eh_saved_admin_key', val);
-      renderSavedAdminKeyBox();
-      showToast('Key Saved');
+      localStorage.setItem('eh_saved_admin_creds', JSON.stringify({ user: u, pass: p }));
+      renderSavedCredentialsBox();
+      showToast('User & Pass Saved');
     }
 
-    function fillSavedAdminKey() {
-      var saved = getSavedAdminKey();
-      if (!saved) {
-        showToast('No Saved Key');
+    function loadSavedCredentialsToInputs() {
+      var saved = getSavedCredentials();
+      if (!saved.user && !saved.pass) {
+        showToast('No Saved User & Pass');
         return;
       }
-      document.getElementById('adminSavedKeyInput').value = saved;
-      showToast('Saved Key Loaded');
+      document.getElementById('adminUserInput').value = saved.user;
+      document.getElementById('adminPassInput').value = saved.pass;
+      showToast('Saved User & Pass Filled');
     }
 
     function openAdminLogin() {
-      document.getElementById('adminUserInput').value = '';
-      document.getElementById('adminPassInput').value = '';
-      document.getElementById('adminSavedKeyInput').value = getSavedAdminKey();
-      renderSavedAdminKeyBox();
+      var saved = getSavedCredentials();
+      document.getElementById('adminUserInput').value = saved.user || '';
+      document.getElementById('adminPassInput').value = saved.pass || '';
+      renderSavedCredentialsBox();
       document.getElementById('adminLoginModal').classList.add('open');
     }
 
@@ -1178,16 +1196,44 @@
     function submitAdminLogin() {
       var u = document.getElementById('adminUserInput').value.trim();
       var p = document.getElementById('adminPassInput').value.trim();
-      var k = document.getElementById('adminSavedKeyInput').value.trim();
-      if (k) {
-        localStorage.setItem('eh_saved_admin_key', k);
-      }
       if (u === ADMIN_USER && p === ADMIN_PASS) {
+        localStorage.setItem('eh_saved_admin_creds', JSON.stringify({ user: u, pass: p }));
         closeAdminLogin();
         openAdminPanel();
         showToast('Admin Unlocked');
       } else {
         showToast('Invalid User or Pass');
+      }
+    }
+
+    function getMaxKeysLimit() {
+      try {
+        var raw = localStorage.getItem('eh_max_keys_limit');
+        if (raw !== null && raw !== '') {
+          var n = parseInt(raw, 10);
+          if (!isNaN(n) && n >= 0) return n;
+        }
+      } catch (e) {}
+      return 50;
+    }
+
+    function saveMaxKeysLimit() {
+      var inp = document.getElementById('maxKeysLimitInput');
+      var n = parseInt(inp ? inp.value : '50', 10);
+      if (isNaN(n) || n < 0) n = 50;
+      localStorage.setItem('eh_max_keys_limit', String(n));
+      updateKeysBoxHeader();
+      showToast(n === 0 ? 'Key Limit: Unlimited' : ('Key Limit Set: ' + n));
+    }
+
+    function updateKeysBoxHeader() {
+      var limit = getMaxKeysLimit();
+      var count = loadKeys().length;
+      var titleEl = document.getElementById('keysBoxTitle');
+      if (titleEl) {
+        titleEl.textContent = limit === 0
+          ? ('All Keys (' + count + '/∞)')
+          : ('All Keys (' + count + '/' + limit + ')');
       }
     }
 
@@ -1220,8 +1266,11 @@
           k.deviceRecords.push({ label: k.devices[i] });
         }
       }
-      if (typeof k.maxDevices !== 'number') {
+      if (typeof k.maxDevices !== 'number' || isNaN(k.maxDevices)) {
         k.maxDevices = (k.device === 'ANY' && k.timeLabel === 'Unlimited') ? 0 : 1;
+      }
+      if (typeof k.autoLockFirstDevice !== 'boolean') {
+        k.autoLockFirstDevice = true;
       }
       return k;
     }
@@ -1241,6 +1290,7 @@
 
     function saveKeys(list) {
       localStorage.setItem('eh_all_keys_list', JSON.stringify(list));
+      updateKeysBoxHeader();
     }
 
     function recordKey(entry) {
@@ -1249,16 +1299,23 @@
       for (var i = 0; i < list.length; i++) {
         if (list[i].key === normalized.key) {
           renderAdminKeys();
-          return;
+          return true;
         }
       }
+
+      var maxKeys = getMaxKeysLimit();
+      if (maxKeys > 0 && list.length >= maxKeys) {
+        showToast('Key Limit Reached (' + list.length + '/' + maxKeys + ')');
+        return false;
+      }
+
       list.unshift(normalized);
       saveKeys(list);
       currentKeyPage = 1;
       renderAdminKeys();
+      return true;
     }
 
-    // Reads device fields produced by login.h (device_model, device_brand, android_id, hwid)
     function extractLoginDeviceInfo(loginData) {
       var src = (loginData && typeof loginData === 'object') ? loginData : {};
       var model = String(src.device_model || src.deviceModel || src.model || '').trim();
@@ -1272,18 +1329,53 @@
       } else if (brand) {
         parts.push(brand);
       }
-      if (aid) parts.push(aid);
-      if (hwid && hwid !== aid) parts.push(hwid);
+      if (aid) parts.push('ID:' + aid);
+      if (hwid && hwid !== aid) parts.push('HWID:' + hwid);
 
-      var label = parts.join(' • ').replace(/\s+/g, ' ').trim();
+      var label = parts.join(' | ').replace(/\s+/g, ' ').trim();
+      var lockToken = (aid || model || hwid).replace(/\s+/g, '');
+
       return {
         key: String(src.key || src.login_key || '').trim(),
         device_model: model,
         device_brand: brand,
         android_id: aid,
         hwid: hwid,
-        label: label
+        label: label,
+        lockToken: lockToken
       };
+    }
+
+    function bindDeviceToKeyEntry(entry, info) {
+      var isUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
+      var limit = entry.maxDevices || 1;
+
+      var exists = false;
+      for (var d = 0; d < entry.devices.length; d++) {
+        if (entry.devices[d].toLowerCase() === info.label.toLowerCase()) {
+          exists = true;
+          break;
+        }
+      }
+
+      if (exists) {
+        return { ok: true, alreadyBound: true };
+      }
+
+      if (!isUnlimited && entry.devices.length >= limit) {
+        return { ok: false, reason: 'Device Limit Full (' + entry.devices.length + '/' + limit + ')' };
+      }
+
+      entry.devices.push(info.label);
+      entry.deviceRecords.push(info);
+
+      if (!isUnlimited && limit === 1 && entry.autoLockFirstDevice !== false && info.lockToken) {
+        var atIdx = entry.key.indexOf('@');
+        var prefix = atIdx !== -1 ? entry.key.substring(0, atIdx) : entry.key;
+        entry.key = prefix + '@' + info.lockToken;
+      }
+
+      return { ok: true, alreadyBound: false };
     }
 
     function syncDeviceFromLoginData(loginData) {
@@ -1303,12 +1395,18 @@
           }
         }
         if (targetIdx === -1) {
+          var maxKeys = getMaxKeysLimit();
+          if (maxKeys > 0 && cur.length >= maxKeys) {
+            showToast('Key Limit Reached (' + cur.length + '/' + maxKeys + ')');
+            return false;
+          }
           cur.unshift(normalizeKeyEntry({
             key: cleanKey,
             timeLabel: 'Login Device Sync',
             devices: [],
             deviceRecords: [],
             maxDevices: 1,
+            autoLockFirstDevice: true,
             createdAt: Date.now()
           }));
           targetIdx = 0;
@@ -1320,23 +1418,10 @@
       if (targetIdx === -1) return false;
 
       var entry = normalizeKeyEntry(cur[targetIdx]);
-      var isUnlimited = entry.maxDevices === 0 || (entry.key && entry.key.indexOf('-UNL') !== -1);
-      var limit = entry.maxDevices || 1;
-
-      var exists = false;
-      for (var d = 0; d < entry.devices.length; d++) {
-        if (entry.devices[d].toLowerCase() === info.label.toLowerCase()) {
-          exists = true;
-          break;
-        }
-      }
-
-      if (!exists) {
-        if (!isUnlimited && entry.devices.length >= limit) {
-          return false;
-        }
-        entry.devices.push(info.label);
-        entry.deviceRecords.push(info);
+      var res = bindDeviceToKeyEntry(entry, info);
+      if (!res.ok) {
+        showToast(res.reason);
+        return false;
       }
 
       cur[targetIdx] = entry;
@@ -1377,8 +1462,9 @@
 
     function refreshKeysAndDevices() {
       checkLoginDeviceParams();
+      updateKeysBoxHeader();
       renderAdminKeys();
-      showToast('Keys Refreshed');
+      showToast('Keys & Devices Refreshed');
     }
 
     function renderApksView() {
@@ -1565,6 +1651,7 @@
     }
 
     function renderAdminKeys() {
+      updateKeysBoxHeader();
       var allList = loadKeys();
       var filtered = getFilteredKeys();
       var container = document.getElementById('adminKeysList');
@@ -1615,6 +1702,14 @@
 
           topRow.appendChild(title);
           topRow.appendChild(badge);
+          box.appendChild(topRow);
+
+          if (usedCount > 0) {
+            var devInfo = document.createElement('div');
+            devInfo.className = 'admin-item-sub';
+            devInfo.textContent = 'Devices (' + usedCount + '): ' + devices.join(' • ');
+            box.appendChild(devInfo);
+          }
 
           var actions = document.createElement('div');
           actions.className = 'admin-item-actions';
@@ -1651,18 +1746,21 @@
               return;
             }
 
-            var newDev = prompt('Enter Device Model / Android ID / HWID:');
+            var newDev = prompt('Enter Device Model | ID:AndroidID | HWID:');
             if (newDev !== null && newDev.trim() !== '') {
-              var cleanDev = newDev.trim();
-              if (entry.devices.indexOf(cleanDev) === -1) {
-                entry.devices.push(cleanDev);
-                entry.deviceRecords.push({ label: cleanDev });
-              }
-              if (!curUnlimited && curLimit === 1) {
-                var atIdx = entry.key.indexOf('@');
-                var prefix = atIdx !== -1 ? entry.key.substring(0, atIdx) : entry.key;
-                var lockToken = cleanDev.replace(/\s+/g, '');
-                entry.key = prefix + '@' + lockToken;
+              var info = extractLoginDeviceInfo({
+                key: entry.key,
+                device_model: newDev.trim(),
+                android_id: newDev.trim(),
+                hwid: newDev.trim()
+              });
+              if (!info.label) info.label = newDev.trim();
+              if (!info.lockToken) info.lockToken = newDev.trim().replace(/\s+/g, '');
+
+              var res = bindDeviceToKeyEntry(entry, info);
+              if (!res.ok) {
+                showToast(res.reason);
+                return;
               }
               cur[targetIdx] = entry;
               saveKeys(cur);
@@ -1720,7 +1818,6 @@
           }
           actions.appendChild(delBtn);
 
-          box.appendChild(topRow);
           box.appendChild(actions);
           container.appendChild(box);
         })(filtered[i]);
@@ -1754,9 +1851,17 @@
     }
 
     function adminCreateCustomKey() {
+      var maxKeys = getMaxKeysLimit();
+      var curKeys = loadKeys();
+      if (maxKeys > 0 && curKeys.length >= maxKeys) {
+        showToast('Key Limit Reached (' + curKeys.length + '/' + maxKeys + ')');
+        return;
+      }
+
       var nameInput = document.getElementById('customKeyName').value.trim();
       var deviceInput = document.getElementById('customKeyDevice').value.trim();
       var maxDevicesVal = parseInt(document.getElementById('customKeyDeviceLimit').value || '1', 10);
+      var lockMode = document.getElementById('customKeyLockMode').value;
       var durMode = document.getElementById('customKeyDuration').value;
       var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
 
@@ -1785,9 +1890,16 @@
       var boundDevices = [];
       var records = [];
       if (deviceInput) {
-        boundDevices.push(deviceInput);
-        records.push({ label: deviceInput });
-        if (maxDevicesVal === 1 && baseKey.indexOf('@') === -1) {
+        var info = extractLoginDeviceInfo({
+          key: baseKey,
+          device_model: deviceInput,
+          android_id: deviceInput,
+          hwid: deviceInput
+        });
+        var label = info.label || deviceInput;
+        boundDevices.push(label);
+        records.push(info);
+        if (maxDevicesVal === 1 && lockMode === 'AUTO_LOCK' && baseKey.indexOf('@') === -1) {
           baseKey += '@' + deviceInput.replace(/\s+/g, '');
         }
       }
@@ -1797,19 +1909,22 @@
       else if (durMode === '24H') timeLabel = '24 Hours';
       else if (durMode === 'CUSTOM') timeLabel = (hoursInput > 0 ? hoursInput : 24) + ' Hours (Custom)';
 
-      recordKey({
+      var created = recordKey({
         key: baseKey,
         timeLabel: timeLabel,
         devices: boundDevices,
         deviceRecords: records,
         maxDevices: maxDevicesVal,
+        autoLockFirstDevice: lockMode === 'AUTO_LOCK',
         createdAt: Date.now()
       });
 
-      document.getElementById('customKeyName').value = '';
-      document.getElementById('customKeyDevice').value = '';
-      document.getElementById('customKeyHours').value = '';
-      showToast('Created: ' + baseKey);
+      if (created) {
+        document.getElementById('customKeyName').value = '';
+        document.getElementById('customKeyDevice').value = '';
+        document.getElementById('customKeyHours').value = '';
+        showToast('Created: ' + baseKey);
+      }
     }
 
     document.getElementById('customKeyDuration').addEventListener('change', function() {
@@ -1819,6 +1934,8 @@
 
     function openAdminPanel() {
       currentKeyPage = 1;
+      var maxInp = document.getElementById('maxKeysLimitInput');
+      if (maxInp) maxInp.value = String(getMaxKeysLimit());
       renderAdminKeys();
       renderAdminApks();
       document.getElementById('adminModal').classList.add('open');
@@ -1885,6 +2002,7 @@
         devices: [],
         deviceRecords: [],
         maxDevices: 1,
+        autoLockFirstDevice: true,
         createdAt: Date.now()
       });
       document.getElementById('keySelectState').style.display = 'none';
@@ -1919,6 +2037,13 @@
     }
 
     function generateKey() {
+      var maxKeys = getMaxKeysLimit();
+      var curKeys = loadKeys();
+      if (maxKeys > 0 && curKeys.length >= maxKeys) {
+        showToast('Key Limit Reached (' + curKeys.length + '/' + maxKeys + ')');
+        return;
+      }
+
       var finalKey = 'ERROR-' + selectedDuration + '-' + random4Letters();
       var gameName = selectedGame === 'FF' ? 'Free Fire' : 'Free Fire Max';
       var durLabel = selectedDuration === '12H' ? '12 Hours' : '24 Hours';
@@ -2052,6 +2177,7 @@
     }
 
     renderApksView();
+    updateKeysBoxHeader();
     checkLoginDeviceParams();
     checkCompletedKeyFromUrl();
   </script>

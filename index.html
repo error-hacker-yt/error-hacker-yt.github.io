@@ -917,7 +917,7 @@
 
         <div id="keySelectState">
           <h2>Generate Access Key</h2>
-          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock automatically to 1 device (Model + IP) from C++ login.</p>
+          <p class="key-desc">Select your game version and key validity duration below. Get Key keys lock to 1 device (Model + IP) via C++ login.</p>
 
           <div class="selector-label">Select Game</div>
           <div class="segmented-control">
@@ -1079,7 +1079,8 @@
     var selectedDuration = '12H';
     var SHORTENER_API_TOKEN = '8540c2d78f1f802ed1d9553dd17a4b458bb5975b';
     var SHORTENER_API_BASE = 'https://vplink.in/api';
-    var LOGIN_SYNC_URL = 'https://YOUR-WORKER-NAME.workers.dev';
+    // Set to your live endpoint URL (must match SYNC_URL in login.h)
+    var SYNC_URL = '';
     var ADMIN_USER = 'ERROR-YT-2027';
     var ADMIN_PASS = 'ERROR-YT-2027';
     var KEYS_PER_PAGE = 5;
@@ -1417,10 +1418,13 @@
     window.syncDeviceFromLoginData = syncDeviceFromLoginData;
 
     function pullRemoteLoginSync() {
-      if (!LOGIN_SYNC_URL || LOGIN_SYNC_URL.indexOf('YOUR-WORKER-NAME') !== -1) {
-        return Promise.resolve(false);
+      if (!SYNC_URL) {
+        return Promise.resolve({ ok: false, reason: 'No SYNC_URL set' });
       }
-      return fetch(LOGIN_SYNC_URL, { method: 'GET' })
+      return fetch(SYNC_URL + (SYNC_URL.indexOf('?') === -1 ? '?' : '&') + 't=' + Date.now(), {
+        method: 'GET',
+        cache: 'no-store'
+      })
         .then(function(res) { return res.json(); })
         .then(function(data) {
           var list = Array.isArray(data) ? data : (data && Array.isArray(data.logins) ? data.logins : []);
@@ -1430,10 +1434,10 @@
               updated = true;
             }
           }
-          return updated;
+          return { ok: true, updated: updated, count: list.length };
         })
         .catch(function() {
-          return false;
+          return { ok: false, reason: 'Sync unreachable' };
         });
     }
 
@@ -1464,10 +1468,16 @@
 
     function refreshKeysAndDevices() {
       checkLoginDeviceParams();
-      pullRemoteLoginSync().then(function() {
+      pullRemoteLoginSync().then(function(res) {
         updateKeysBoxHeader();
         renderAdminKeys();
-        showToast('Keys & C++ Devices Refreshed');
+        if (!SYNC_URL) {
+          showToast('Set SYNC_URL to pull C++ logins');
+        } else if (!res.ok) {
+          showToast('Refreshed local (Sync offline)');
+        } else {
+          showToast(res.updated ? 'Updated from C++ Login' : 'Keys Refreshed');
+        }
       });
     }
 

@@ -569,16 +569,55 @@
       margin-bottom: 8px;
     }
 
+    .admin-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
     .admin-item-title {
       font-size: 13px;
       font-weight: 700;
       word-break: break-all;
     }
 
+    .device-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      border: 0.5px solid var(--border-color);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .device-pill.active-device {
+      background: var(--accent-bg);
+      color: var(--accent-text);
+    }
+
     .admin-item-sub {
       font-size: 11px;
       color: var(--text-secondary);
-      margin-top: 2px;
+      margin-top: 4px;
+      word-break: break-all;
+      line-height: 1.4;
+    }
+
+    .admin-device-list {
+      margin-top: 6px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: var(--bg-primary);
+      border: 0.5px solid var(--border-color);
+      font-size: 11px;
+      color: var(--text-secondary);
       word-break: break-all;
     }
 
@@ -935,7 +974,13 @@
       <div class="admin-box">
         <div class="admin-box-title">Create Custom / Unlimited Key</div>
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
-        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device / HWID Lock (blank = Any Device)" />
+        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device ID / HWID (blank = No Device Bound yet)" />
+        <select class="admin-input" id="customKeyDeviceLimit">
+          <option value="1">1 Device Limit (0/1 - 1/1)</option>
+          <option value="0">Unlimited Devices (0/∞ - ∞)</option>
+          <option value="2">2 Devices Limit (0/2)</option>
+          <option value="5">5 Devices Limit (0/5)</option>
+        </select>
         <select class="admin-input" id="customKeyDuration">
           <option value="UNLIMITED">Unlimited Time</option>
           <option value="12H">12 Hours</option>
@@ -946,7 +991,7 @@
         <button type="button" class="btn-primary" style="width: 100%; padding: 11px;" onclick="adminCreateCustomKey()">Create Key</button>
       </div>
 
-      <!-- 2. All Keys List (Search + 5 Per Page Pagination) -->
+      <!-- 2. All Keys List (Search + 5 Per Page Pagination + Device Info) -->
       <div class="admin-box">
         <div class="admin-box-title">All Keys List (5 Per Page)</div>
         <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key, duration, or device..." oninput="onAdminSearchInput()" />
@@ -1063,12 +1108,28 @@
       localStorage.setItem('eh_apks_list', JSON.stringify(list));
     }
 
+    function normalizeKeyEntry(k) {
+      if (!k || typeof k !== 'object') return k;
+      if (!Array.isArray(k.devices)) {
+        k.devices = [];
+        if (k.device && k.device !== 'ANY' && k.device !== 'NONE') {
+          k.devices.push(k.device);
+        }
+      }
+      if (typeof k.maxDevices !== 'number') {
+        k.maxDevices = (k.device === 'ANY' && k.timeLabel === 'Unlimited') ? 0 : 1;
+      }
+      return k;
+    }
+
     function loadKeys() {
       try {
         var raw = localStorage.getItem('eh_all_keys_list');
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
+          if (Array.isArray(parsed)) {
+            return parsed.map(normalizeKeyEntry);
+          }
         }
       } catch (e) {}
       return [];
@@ -1080,13 +1141,14 @@
 
     function recordKey(entry) {
       var list = loadKeys();
+      var normalized = normalizeKeyEntry(entry);
       for (var i = 0; i < list.length; i++) {
-        if (list[i].key === entry.key) {
+        if (list[i].key === normalized.key) {
           renderAdminKeys();
           return;
         }
       }
-      list.unshift(entry);
+      list.unshift(normalized);
       saveKeys(list);
       currentKeyPage = 1;
       renderAdminKeys();
@@ -1266,12 +1328,23 @@
       var out = [];
       for (var i = 0; i < list.length; i++) {
         var k = list[i];
-        var hay = ((k.key || '') + ' ' + (k.timeLabel || '') + ' ' + (k.device || '')).toLowerCase();
+        var devStr = (k.devices || []).join(' ');
+        var hay = ((k.key || '') + ' ' + (k.timeLabel || '') + ' ' + devStr).toLowerCase();
         if (hay.indexOf(q) !== -1) {
           out.push(k);
         }
       }
       return out;
+    }
+
+    function formatCreatedTime(ts) {
+      if (!ts) return 'Unknown';
+      try {
+        var d = new Date(ts);
+        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return 'Unknown';
+      }
     }
 
     function renderAdminKeys() {
@@ -1302,16 +1375,45 @@
 
       for (var i = startIdx; i < endIdx; i++) {
         (function(k) {
+          var devices = Array.isArray(k.devices) ? k.devices : [];
+          var usedCount = devices.length;
+          var isUnlimitedDev = k.maxDevices === 0;
+          var maxLabel = isUnlimitedDev ? '∞' : String(k.maxDevices || 1);
+          var countRatio = usedCount + '/' + maxLabel;
+          var statusText = usedCount > 0 ? ('Added (' + countRatio + ')') : ('No Device (' + countRatio + ')');
+
           var box = document.createElement('div');
           box.className = 'admin-row-item';
+
+          var topRow = document.createElement('div');
+          topRow.className = 'admin-item-top';
 
           var title = document.createElement('div');
           title.className = 'admin-item-title';
           title.textContent = k.key;
 
+          var badge = document.createElement('span');
+          badge.className = 'device-pill' + (usedCount > 0 ? ' active-device' : '');
+          badge.innerHTML = isUnlimitedDev
+            ? ('<span>' + usedCount + '/&#8734;</span>')
+            : ('<span>' + usedCount + '/' + maxLabel + '</span>');
+
+          topRow.appendChild(title);
+          topRow.appendChild(badge);
+
           var sub = document.createElement('div');
           sub.className = 'admin-item-sub';
-          sub.textContent = 'Time: ' + k.timeLabel + ' • Device: ' + (k.device || 'ANY');
+          sub.textContent = 'Time: ' + k.timeLabel + ' • Device: ' + statusText + ' • Created: ' + formatCreatedTime(k.createdAt);
+
+          var devBox = document.createElement('div');
+          devBox.className = 'admin-device-list';
+          if (usedCount > 0) {
+            devBox.textContent = 'Bound Devices (' + countRatio + '): ' + devices.join(', ');
+          } else {
+            devBox.textContent = isUnlimitedDev
+              ? 'Devices: 0/∞ (Unlimited Device Access • No device added yet)'
+              : 'Devices: 0/' + maxLabel + ' (Not bound to any device yet)';
+          }
 
           var actions = document.createElement('div');
           actions.className = 'admin-item-actions';
@@ -1322,6 +1424,57 @@
           copyBtn.textContent = 'Copy';
           copyBtn.onclick = function() {
             copyToClipboard(k.key, 'Key Copied: ' + k.key);
+          };
+
+          var addDevBtn = document.createElement('button');
+          addDevBtn.type = 'button';
+          addDevBtn.className = 'mini-btn ghost';
+          addDevBtn.textContent = isUnlimitedDev ? '+ Device (∞)' : '+ Bind Device';
+          addDevBtn.onclick = function() {
+            if (!isUnlimitedDev && usedCount >= (k.maxDevices || 1)) {
+              showToast('Device Limit Full (' + countRatio + ')');
+              return;
+            }
+            var newDev = prompt('Enter Device ID / Name to bind:');
+            if (newDev !== null && newDev.trim() !== '') {
+              var cleanDev = newDev.trim().replace(/\s+/g, '');
+              var cur = loadKeys();
+              for (var j = 0; j < cur.length; j++) {
+                if (cur[j].key === k.key && cur[j].createdAt === k.createdAt) {
+                  if (cur[j].devices.indexOf(cleanDev) === -1) {
+                    cur[j].devices.push(cleanDev);
+                  }
+                  if (!isUnlimitedDev && (cur[j].maxDevices || 1) === 1 && cur[j].key.indexOf('@') === -1) {
+                    cur[j].key = cur[j].key + '@' + cleanDev;
+                  }
+                  break;
+                }
+              }
+              saveKeys(cur);
+              renderAdminKeys();
+              showToast('Device Added');
+            }
+          };
+
+          var resetDevBtn = document.createElement('button');
+          resetDevBtn.type = 'button';
+          resetDevBtn.className = 'mini-btn ghost';
+          resetDevBtn.textContent = 'Reset Device';
+          resetDevBtn.onclick = function() {
+            var cur = loadKeys();
+            for (var j = 0; j < cur.length; j++) {
+              if (cur[j].key === k.key && cur[j].createdAt === k.createdAt) {
+                cur[j].devices = [];
+                var atIdx = cur[j].key.indexOf('@');
+                if (atIdx !== -1) {
+                  cur[j].key = cur[j].key.substring(0, atIdx);
+                }
+                break;
+              }
+            }
+            saveKeys(cur);
+            renderAdminKeys();
+            showToast('Devices Cleared (0/' + maxLabel + ')');
           };
 
           var delBtn = document.createElement('button');
@@ -1345,16 +1498,21 @@
           };
 
           actions.appendChild(copyBtn);
+          actions.appendChild(addDevBtn);
+          if (usedCount > 0) {
+            actions.appendChild(resetDevBtn);
+          }
           actions.appendChild(delBtn);
-          box.appendChild(title);
+
+          box.appendChild(topRow);
           box.appendChild(sub);
+          box.appendChild(devBox);
           box.appendChild(actions);
           container.appendChild(box);
         })(filtered[i]);
       }
 
-      var maxDisplayPages = Math.max(totalPages, 1);
-      for (var p = 1; p <= maxDisplayPages; p++) {
+      for (var p = 1; p <= totalPages; p++) {
         (function(pageNum) {
           var pBtn = document.createElement('button');
           pBtn.type = 'button';
@@ -1384,6 +1542,7 @@
     function adminCreateCustomKey() {
       var nameInput = document.getElementById('customKeyName').value.trim();
       var deviceInput = document.getElementById('customKeyDevice').value.trim();
+      var maxDevicesVal = parseInt(document.getElementById('customKeyDeviceLimit').value || '1', 10);
       var durMode = document.getElementById('customKeyDuration').value;
       var hoursInput = parseInt(document.getElementById('customKeyHours').value || '24', 10);
 
@@ -1405,8 +1564,13 @@
         baseKey = 'ERROR-' + durMode + '-' + rand4;
       }
 
+      var boundDevices = [];
       if (deviceInput) {
-        baseKey += '@' + deviceInput.replace(/\s+/g, '');
+        var cleanDev = deviceInput.replace(/\s+/g, '');
+        boundDevices.push(cleanDev);
+        if (maxDevicesVal === 1) {
+          baseKey += '@' + cleanDev;
+        }
       }
 
       var timeLabel = 'Unlimited';
@@ -1417,7 +1581,8 @@
       recordKey({
         key: baseKey,
         timeLabel: timeLabel,
-        device: deviceInput || 'ANY',
+        devices: boundDevices,
+        maxDevices: maxDevicesVal,
         createdAt: Date.now()
       });
 
@@ -1497,7 +1662,8 @@
       recordKey({
         key: finalKey,
         timeLabel: durLabel,
-        device: 'ANY',
+        devices: [],
+        maxDevices: 1,
         createdAt: Date.now()
       });
       document.getElementById('keySelectState').style.display = 'none';

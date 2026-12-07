@@ -560,7 +560,7 @@
 
     .admin-item-top {
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       justify-content: space-between;
       gap: 8px;
     }
@@ -597,17 +597,6 @@
       margin-top: 4px;
       word-break: break-all;
       line-height: 1.4;
-    }
-
-    .admin-device-list {
-      margin-top: 6px;
-      padding: 6px 8px;
-      border-radius: 8px;
-      background: var(--bg-primary);
-      border: 0.5px solid var(--border-color);
-      font-size: 11px;
-      color: var(--text-secondary);
-      word-break: break-all;
     }
 
     .admin-item-actions {
@@ -952,7 +941,7 @@
       <div class="admin-box">
         <div class="admin-box-title">Create Custom / Unlimited Key</div>
         <input type="text" class="admin-input" id="customKeyName" placeholder="Key Name or Custom Code (optional)" />
-        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device ID / HWID (blank = No Device Bound yet)" />
+        <input type="text" class="admin-input" id="customKeyDevice" placeholder="Device ID / HWID (optional)" />
         <select class="admin-input" id="customKeyDeviceLimit">
           <option value="1">1 Device Limit (0/1 - 1/1)</option>
           <option value="0">Unlimited Devices (0/∞ - ∞)</option>
@@ -971,7 +960,7 @@
 
       <div class="admin-box">
         <div class="admin-box-title">All Keys List (5 Per Page)</div>
-        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key, duration, or device..." oninput="onAdminSearchInput()" />
+        <input type="text" class="admin-input" id="adminKeySearch" placeholder="Search key or device..." oninput="onAdminSearchInput()" />
         <div id="adminKeysList"></div>
         <div class="pagination-bar" id="adminKeysPagination"></div>
         <div class="page-info" id="adminKeysPageInfo"></div>
@@ -1304,22 +1293,12 @@
       for (var i = 0; i < list.length; i++) {
         var k = list[i];
         var devStr = (k.devices || []).join(' ');
-        var hay = ((k.key || '') + ' ' + (k.timeLabel || '') + ' ' + devStr).toLowerCase();
+        var hay = ((k.key || '') + ' ' + devStr).toLowerCase();
         if (hay.indexOf(q) !== -1) {
           out.push(k);
         }
       }
       return out;
-    }
-
-    function formatCreatedTime(ts) {
-      if (!ts) return 'Unknown';
-      try {
-        var d = new Date(ts);
-        return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      } catch (e) {
-        return 'Unknown';
-      }
     }
 
     function renderAdminKeys() {
@@ -1339,9 +1318,9 @@
       if (!filtered.length) {
         var empty = document.createElement('div');
         empty.className = 'admin-item-sub';
-        empty.textContent = allList.length ? 'No matching keys found.' : 'No keys generated yet.';
+        empty.textContent = allList.length ? 'No matching keys.' : 'No keys yet.';
         container.appendChild(empty);
-        pageInfo.textContent = 'Page 1 of 1 • 0 Keys';
+        pageInfo.textContent = 'Page 1 of 1';
         return;
       }
 
@@ -1355,7 +1334,6 @@
           var isUnlimitedDev = k.maxDevices === 0 || (k.key && k.key.indexOf('-UNL') !== -1);
           var maxLabel = isUnlimitedDev ? '∞' : String(k.maxDevices || 1);
           var countRatio = usedCount + '/' + maxLabel;
-          var statusText = usedCount > 0 ? ('Added (' + countRatio + ')') : ('No Device (' + countRatio + ')');
 
           var box = document.createElement('div');
           box.className = 'admin-row-item';
@@ -1376,20 +1354,6 @@
           topRow.appendChild(title);
           topRow.appendChild(badge);
 
-          var sub = document.createElement('div');
-          sub.className = 'admin-item-sub';
-          sub.textContent = 'Time: ' + k.timeLabel + ' • Device: ' + statusText + ' • Created: ' + formatCreatedTime(k.createdAt);
-
-          var devBox = document.createElement('div');
-          devBox.className = 'admin-device-list';
-          if (usedCount > 0) {
-            devBox.textContent = 'Bound Devices (' + countRatio + '): ' + devices.join(', ');
-          } else {
-            devBox.textContent = isUnlimitedDev
-              ? 'Devices: 0/∞ (Unlimited Device Access • No device added yet)'
-              : 'Devices: 0/' + maxLabel + ' (Not bound to any device yet)';
-          }
-
           var actions = document.createElement('div');
           actions.className = 'admin-item-actions';
 
@@ -1398,7 +1362,7 @@
           copyBtn.className = 'mini-btn ghost';
           copyBtn.textContent = 'Copy';
           copyBtn.onclick = function() {
-            copyToClipboard(k.key, 'Key Copied: ' + k.key);
+            copyToClipboard(k.key, 'Key Copied');
           };
 
           var addDevBtn = document.createElement('button');
@@ -1425,7 +1389,7 @@
               return;
             }
 
-            var newDev = prompt('Enter Device ID / Android ID to bind:');
+            var newDev = prompt('Enter Device ID:');
             if (newDev !== null && newDev.trim() !== '') {
               var cleanDev = newDev.trim().replace(/\s+/g, '');
               if (entry.devices.indexOf(cleanDev) === -1) {
@@ -1439,7 +1403,7 @@
               cur[targetIdx] = entry;
               saveKeys(cur);
               renderAdminKeys();
-              showToast('Bound: ' + cleanDev);
+              showToast('Device Added');
             }
           };
 
@@ -1461,7 +1425,7 @@
             }
             saveKeys(cur);
             renderAdminKeys();
-            showToast('Devices Cleared (0/' + maxLabel + ')');
+            showToast('Device Reset');
           };
 
           var delBtn = document.createElement('button');
@@ -1492,8 +1456,6 @@
           actions.appendChild(delBtn);
 
           box.appendChild(topRow);
-          box.appendChild(sub);
-          box.appendChild(devBox);
           box.appendChild(actions);
           container.appendChild(box);
         })(filtered[i]);
@@ -1514,7 +1476,7 @@
       }
 
       var rangeLabel = totalPages > 1 ? ('1-' + totalPages) : '1';
-      pageInfo.textContent = 'Page ' + currentKeyPage + ' of ' + totalPages + ' (Pages ' + rangeLabel + ') • Showing ' + (endIdx - startIdx) + ' of ' + filtered.length + ' keys';
+      pageInfo.textContent = 'Page ' + currentKeyPage + ' of ' + totalPages + ' (' + rangeLabel + ')';
     }
 
     function random4Letters() {

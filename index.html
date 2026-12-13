@@ -17,7 +17,9 @@
       --pill-active-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
       --accent: #007aff;
       --accent-hover: #0062cc;
+      --key-box-bg: rgba(255, 255, 255, 0.55);
       --btn-icon-bg: rgba(255, 255, 255, 0.7);
+      --success: #34c759;
     }
 
     body.dark {
@@ -32,7 +34,9 @@
       --pill-active-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
       --accent: #0a84ff;
       --accent-hover: #409cff;
+      --key-box-bg: rgba(0, 0, 0, 0.35);
       --btn-icon-bg: rgba(44, 44, 46, 0.75);
+      --success: #30d158;
     }
 
     * {
@@ -239,7 +243,7 @@
       color: var(--text-primary);
     }
 
-    /* Down Side Generate Key Button */
+    /* Primary Button */
     .generate-btn {
       width: 100%;
       border: none;
@@ -272,6 +276,37 @@
       font-size: 12px;
       color: var(--text-secondary);
       min-height: 16px;
+    }
+
+    /* Key-Only View (Shown after completing link) */
+    .verified-pill {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--success);
+      background: rgba(52, 199, 89, 0.14);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+
+    .final-key-box {
+      background: var(--key-box-bg);
+      border: 1px solid var(--glass-border);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 18px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: var(--text-primary);
+      word-break: break-all;
+      user-select: all;
+    }
+
+    .hidden {
+      display: none !important;
     }
   </style>
 </head>
@@ -315,31 +350,37 @@
 
   <!-- Main Card -->
   <main>
-    <div class="ios-card">
+    <!-- VIEW 1: Get Key Selector (Hidden after completing link) -->
+    <div class="ios-card" id="getKeyView">
       <h1 class="card-heading">Get Access Key</h1>
       <p class="card-sub">Select your key</p>
 
-      <!-- Middle 2 Buttons: 12h key & 24h key -->
       <div class="segmented-control" id="durationSwitch">
         <div class="seg-slider"></div>
         <button type="button" class="seg-btn active" id="btn12h" onclick="selectDuration('12H')">12h Key</button>
         <button type="button" class="seg-btn" id="btn24h" onclick="selectDuration('24H')">24h Key</button>
       </div>
 
-      <!-- Down Side Generate Key Button -->
-      <button type="button" class="generate-btn" id="genBtn" onclick="generateKey()">Generate Key</button>
+      <button type="button" class="generate-btn" id="genBtn" onclick="startKeyFlow()">Generate Key</button>
 
       <div class="status-note" id="statusNote">12h Key selected</div>
+    </div>
+
+    <!-- VIEW 2: Key Only View (Shown after redirect back from completed link) -->
+    <div class="ios-card hidden" id="keyOnlyView">
+      <div class="verified-pill" id="verifiedBadge">Link Completed • 12h Key</div>
+      <h1 class="card-heading">Your Access Key</h1>
+      <p class="card-sub" id="keyExpireNote">Valid for 12 Hours</p>
+
+      <div class="final-key-box" id="finalKeyText">ERROR-12H-XXXX-XXXX</div>
+
+      <button type="button" class="generate-btn" id="copyFinalBtn" onclick="copyFinalKey()">Copy Key</button>
+      <div class="status-note" id="copyStatusNote">Tap above to copy your key</div>
     </div>
   </main>
 
   <script>
     const VPLINK_API_TOKEN = "8540c2d78f1f802ed1d9553dd17a4b458bb5975b";
-    // Replace these destination URLs with your actual target/key pages
-    const DEST_12H_LINK_1 = "https://example.com/key-12h";
-    const DEST_24H_LINK_1 = "https://example.com/key-24h-part1";
-    const DEST_24H_LINK_2 = "https://example.com/key-24h-part2";
-
     let selectedDuration = "12H";
 
     function loadFallbackAvatar(img) {
@@ -369,16 +410,25 @@
       img.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
     }
 
-    // Dark / White Theme Toggle
+    // Dark / White Theme Toggle (persists across redirects)
     const themeToggle = document.getElementById("themeToggle");
     const moonIcon = document.getElementById("moonIcon");
     const sunIcon = document.getElementById("sunIcon");
 
-    themeToggle.addEventListener("click", () => {
-      document.body.classList.toggle("dark");
-      const isDark = document.body.classList.contains("dark");
+    function applyTheme(isDark) {
+      document.body.classList.toggle("dark", isDark);
       moonIcon.style.display = isDark ? "none" : "block";
       sunIcon.style.display = isDark ? "block" : "none";
+    }
+
+    if (localStorage.getItem("eh_theme") === "dark") {
+      applyTheme(true);
+    }
+
+    themeToggle.addEventListener("click", () => {
+      const isDark = !document.body.classList.contains("dark");
+      localStorage.setItem("eh_theme", isDark ? "dark" : "light");
+      applyTheme(isDark);
     });
 
     // 12h / 24h Key Selector
@@ -402,16 +452,22 @@
       }
     }
 
-    function randomAlias(prefix) {
-      const chars = "abcdefghjkmnpqrstuvwxyz23456789";
-      let rand = "";
-      for (let i = 0; i < 6; i++) {
-        rand += chars.charAt(Math.floor(Math.random() * chars.length));
+    function randomCode(len, upper = true) {
+      const chars = upper
+        ? "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        : "abcdefghjkmnpqrstuvwxyz23456789";
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      return `${prefix}${rand}`;
+      return out;
     }
 
-    async function getVpLink(destinationUrl, alias) {
+    function getBaseSiteUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    async function createVpLink(destinationUrl, alias) {
       const apiUrl =
         `https://vplink.in/api?api=${encodeURIComponent(VPLINK_API_TOKEN)}` +
         `&url=${encodeURIComponent(destinationUrl)}` +
@@ -432,43 +488,98 @@
       return apiUrl;
     }
 
-    async function generateKey() {
+    // Step 1: User clicks Generate Key -> Redirects to vplink.in with callback to this site
+    async function startKeyFlow() {
       const genBtn = document.getElementById("genBtn");
       const statusNote = document.getElementById("statusNote");
 
       genBtn.disabled = true;
       genBtn.textContent = "Opening Link...";
-      statusNote.textContent = "Preparing your key link...";
+      statusNote.textContent = "Redirecting to verification link...";
 
-      const destinations =
-        selectedDuration === "24H"
-          ? [
-              { dest: DEST_24H_LINK_1, alias: randomAlias("e24a_") },
-              { dest: DEST_24H_LINK_2, alias: randomAlias("e24b_") }
-            ]
-          : [
-              { dest: DEST_12H_LINK_1, alias: randomAlias("e12_") }
-            ];
+      const sessionToken = randomCode(10, true);
+      sessionStorage.setItem("eh_pending_token", sessionToken);
+      sessionStorage.setItem("eh_pending_plan", selectedDuration);
 
-      const shortUrls = await Promise.all(
-        destinations.map((item) => getVpLink(item.dest, item.alias))
-      );
+      const nextStep = selectedDuration === "24H" ? "2" : "done";
+      const callbackUrl = `${getBaseSiteUrl()}?step=${nextStep}&plan=${selectedDuration}&token=${sessionToken}`;
+      const alias = randomCode(7, false);
 
-      // Open link 1 directly in the current tab
-      window.location.href = shortUrls[0];
+      const shortUrl = await createVpLink(callbackUrl, alias);
+      window.location.href = shortUrl;
+    }
 
-      // For 24h key, also trigger link 2 in a new tab
-      if (shortUrls[1]) {
-        window.open(shortUrls[1], "_blank", "noopener,noreferrer");
+    // Show Key-Only Screen (No Get Key UI)
+    function showKeyOnlyScreen(plan, keyValue) {
+      document.getElementById("getKeyView").classList.add("hidden");
+      document.getElementById("keyOnlyView").classList.remove("hidden");
+
+      const hoursLabel = plan === "24H" ? "24h Key" : "12h Key";
+      const expireLabel = plan === "24H" ? "Valid for 24 Hours" : "Valid for 12 Hours";
+
+      document.getElementById("verifiedBadge").textContent = `Link Completed • ${hoursLabel}`;
+      document.getElementById("keyExpireNote").textContent = expireLabel;
+      document.getElementById("finalKeyText").textContent = keyValue;
+
+      // Clean URL parameters so refreshing keeps showing the key cleanly
+      window.history.replaceState({}, document.title, getBaseSiteUrl());
+    }
+
+    function copyFinalKey() {
+      const keyVal = document.getElementById("finalKeyText").textContent;
+      navigator.clipboard.writeText(keyVal).then(() => {
+        const btn = document.getElementById("copyFinalBtn");
+        const note = document.getElementById("copyStatusNote");
+        btn.textContent = "Copied!";
+        note.textContent = "Key copied to clipboard";
+        setTimeout(() => {
+          btn.textContent = "Copy Key";
+        }, 1800);
+      });
+    }
+
+    // Handle redirect return from vplink.in
+    (async function handleRedirectReturn() {
+      const params = new URLSearchParams(window.location.search);
+      const step = params.get("step");
+      const plan = params.get("plan") === "24H" ? "24H" : "12H";
+      const token = params.get("token");
+
+      // If key was already unlocked in this session, keep showing Key-Only screen
+      const savedKey = sessionStorage.getItem("eh_unlocked_key");
+      const savedPlan = sessionStorage.getItem("eh_unlocked_plan");
+      if (!step && savedKey) {
+        showKeyOnlyScreen(savedPlan || "12H", savedKey);
+        return;
       }
 
-      setTimeout(() => {
-        genBtn.disabled = false;
-        genBtn.textContent = "Generate Key";
-        statusNote.textContent =
-          selectedDuration === "24H" ? "Opened 24h key links" : "Opened 12h key link";
-      }, 1500);
-    }
+      if (!step || !token) return;
+
+      const expectedToken = sessionStorage.getItem("eh_pending_token");
+      if (expectedToken && expectedToken !== token) return;
+
+      // 24h Key Link 1 finished -> Automatically redirect to Link 2
+      if (step === "2" && plan === "24H") {
+        document.getElementById("genBtn").disabled = true;
+        document.getElementById("genBtn").textContent = "Opening Link 2...";
+        document.getElementById("statusNote").textContent = "Link 1 complete! Opening Link 2 of 2...";
+
+        const callbackUrl2 = `${getBaseSiteUrl()}?step=done&plan=24H&token=${encodeURIComponent(token)}`;
+        const alias2 = randomCode(7, false);
+        const shortUrl2 = await createVpLink(callbackUrl2, alias2);
+        window.location.href = shortUrl2;
+        return;
+      }
+
+      // Final link completed -> Generate key and show Key-Only view
+      if (step === "done") {
+        const generatedKey = `ERROR-${plan}-${randomCode(4, true)}-${randomCode(4, true)}`;
+        sessionStorage.removeItem("eh_pending_token");
+        sessionStorage.setItem("eh_unlocked_key", generatedKey);
+        sessionStorage.setItem("eh_unlocked_plan", plan);
+        showKeyOnlyScreen(plan, generatedKey);
+      }
+    })();
   </script>
 </body>
 </html>

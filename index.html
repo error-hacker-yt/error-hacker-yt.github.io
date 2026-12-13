@@ -122,6 +122,8 @@
       object-fit: cover;
       border: 2px solid var(--glass-border);
       box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+      background: #1c2434;
+      display: block;
     }
 
     /* Top Center Title */
@@ -337,9 +339,15 @@
   <!-- Top Bar -->
   <header>
     <div class="top-bar-glass">
-      <!-- Top Left Photo -->
+      <!-- Top Left Photo (Tries local file first, falls back to built-in avatar automatically) -->
       <div class="avatar-wrap">
-        <img src="logo.jpg" alt="Profile" class="avatar" id="profilePhoto" />
+        <img
+          src="1000440706.png"
+          alt="ERROR HACKER YT"
+          class="avatar"
+          id="profilePhoto"
+          onerror="loadFallbackAvatar(this)"
+        />
       </div>
 
       <!-- Top Title -->
@@ -393,6 +401,37 @@
   </main>
 
   <script>
+    // Built-in fallback avatar so the top-left circle never breaks on GitHub Pages
+    function loadFallbackAvatar(img) {
+      img.onerror = null;
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#1a2639"/>
+              <stop offset="100%" stop-color="#0b111e"/>
+            </linearGradient>
+            <radialGradient id="eyeGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#7dd3fc"/>
+              <stop offset="60%" stop-color="#0284c7"/>
+              <stop offset="100%" stop-color="#0f172a"/>
+            </radialGradient>
+          </defs>
+          <rect width="120" height="120" fill="url(#bg)"/>
+          <!-- Face & Collar -->
+          <path d="M25 120 L35 82 L85 82 L95 120 Z" fill="#263349"/>
+          <path d="M40 52 C40 76 48 88 60 88 C72 88 80 76 80 52 Z" fill="#e2e8f0"/>
+          <!-- Bandage & Blue Eye -->
+          <rect x="38" y="42" width="44" height="14" rx="3" fill="#f8fafc" transform="rotate(-12 60 49)"/>
+          <circle cx="67" cy="56" r="5.5" fill="url(#eyeGlow)"/>
+          <circle cx="68.5" cy="54.5" r="1.8" fill="#ffffff"/>
+          <!-- Spiky White Anime Hair -->
+          <path d="M26 54 L18 32 L34 38 L28 16 L46 28 L54 10 L64 26 L78 12 L80 30 L98 22 L88 42 L102 48 L84 56 L72 42 L48 44 Z" fill="#f1f5f9"/>
+          <path d="M32 48 L44 34 L56 44 L68 32 L82 46" fill="none" stroke="#94a3b8" stroke-width="2"/>
+        </svg>`;
+      img.src = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
     let selectedDuration = "12H";
     let currentKey = "";
 

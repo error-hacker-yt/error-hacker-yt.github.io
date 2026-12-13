@@ -297,9 +297,9 @@
       padding: 16px;
       margin-bottom: 18px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 16px;
+      font-size: 17px;
       font-weight: 700;
-      letter-spacing: 0.6px;
+      letter-spacing: 0.8px;
       color: var(--text-primary);
       word-break: break-all;
       user-select: all;
@@ -372,7 +372,7 @@
       <h1 class="card-heading">Your Access Key</h1>
       <p class="card-sub" id="keyExpireNote">Valid for 12 Hours</p>
 
-      <div class="final-key-box" id="finalKeyText">ERROR-12H-XXXX-XXXX</div>
+      <div class="final-key-box" id="finalKeyText">ERROR-12H-ABCD</div>
 
       <button type="button" class="generate-btn" id="copyFinalBtn" onclick="copyFinalKey()">Copy Key</button>
       <div class="status-note" id="copyStatusNote">Tap above to copy your key</div>
@@ -450,6 +450,16 @@
         btn24h.classList.remove("active");
         statusNote.textContent = "12h Key selected";
       }
+    }
+
+    // Random 4 letters (A-Z) for the final key
+    function randomFourLetters() {
+      const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+      let out = "";
+      for (let i = 0; i < 4; i++) {
+        out += letters.charAt(Math.floor(Math.random() * letters.length));
+      }
+      return out;
     }
 
     function randomCode(len, upper = true) {
@@ -571,9 +581,9 @@
         return;
       }
 
-      // Final link completed -> Generate key and show Key-Only view
+      // Final link completed -> Generate key in format ERROR-12H-XXXX or ERROR-24H-XXXX
       if (step === "done") {
-        const generatedKey = `ERROR-${plan}-${randomCode(4, true)}-${randomCode(4, true)}`;
+        const generatedKey = `ERROR-${plan}-${randomFourLetters()}`;
         sessionStorage.removeItem("eh_pending_token");
         sessionStorage.setItem("eh_unlocked_key", generatedKey);
         sessionStorage.setItem("eh_unlocked_plan", plan);

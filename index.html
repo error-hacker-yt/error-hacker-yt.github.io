@@ -17,7 +17,6 @@
       --pill-active-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), 0 1px 1px rgba(0, 0, 0, 0.04);
       --accent: #007aff;
       --accent-hover: #0062cc;
-      --link-box-bg: rgba(255, 255, 255, 0.55);
       --btn-icon-bg: rgba(255, 255, 255, 0.7);
     }
 
@@ -33,7 +32,6 @@
       --pill-active-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
       --accent: #0a84ff;
       --accent-hover: #409cff;
-      --link-box-bg: rgba(0, 0, 0, 0.35);
       --btn-icon-bg: rgba(44, 44, 46, 0.75);
     }
 
@@ -203,7 +201,7 @@
       background: var(--pill-bg);
       padding: 4px;
       border-radius: 16px;
-      margin-bottom: 22px;
+      margin-bottom: 24px;
     }
 
     .seg-slider {
@@ -241,66 +239,6 @@
       color: var(--text-primary);
     }
 
-    /* Generated Links Area */
-    .links-box {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
-
-    .link-placeholder {
-      background: var(--link-box-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      padding: 15px 16px;
-      font-size: 14px;
-      color: var(--text-secondary);
-    }
-
-    .link-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      background: var(--link-box-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: 18px;
-      padding: 13px 15px;
-      text-decoration: none;
-      color: var(--text-primary);
-      transition: transform 0.15s ease, border-color 0.2s ease;
-    }
-
-    .link-item:active {
-      transform: scale(0.98);
-    }
-
-    .link-label {
-      font-size: 14px;
-      font-weight: 600;
-      text-align: left;
-    }
-
-    .link-url {
-      font-size: 12px;
-      color: var(--accent);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 170px;
-    }
-
-    .link-badge {
-      background: var(--accent);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 600;
-      padding: 6px 12px;
-      border-radius: 10px;
-      flex-shrink: 0;
-    }
-
     /* Down Side Generate Key Button */
     .generate-btn {
       width: 100%;
@@ -322,6 +260,11 @@
 
     .generate-btn:active {
       transform: scale(0.98);
+    }
+
+    .generate-btn:disabled {
+      opacity: 0.7;
+      cursor: wait;
     }
 
     .status-note {
@@ -374,7 +317,7 @@
   <main>
     <div class="ios-card">
       <h1 class="card-heading">Get Access Key</h1>
-      <p class="card-sub">12h Key gives 1 link • 24h Key gives 2 links</p>
+      <p class="card-sub">Select your key</p>
 
       <!-- Middle 2 Buttons: 12h key & 24h key -->
       <div class="segmented-control" id="durationSwitch">
@@ -383,24 +326,19 @@
         <button type="button" class="seg-btn" id="btn24h" onclick="selectDuration('24H')">24h Key</button>
       </div>
 
-      <!-- Generated Link(s) Box -->
-      <div class="links-box" id="linksBox">
-        <div class="link-placeholder">Tap Generate Key to create your link</div>
-      </div>
-
       <!-- Down Side Generate Key Button -->
-      <button type="button" class="generate-btn" id="genBtn" onclick="generateKeyLinks()">Generate Key</button>
+      <button type="button" class="generate-btn" id="genBtn" onclick="generateKey()">Generate Key</button>
 
-      <div class="status-note" id="statusNote">Selected plan: 12 Hours (1 Link)</div>
+      <div class="status-note" id="statusNote">12h Key selected</div>
     </div>
   </main>
 
   <script>
     const VPLINK_API_TOKEN = "8540c2d78f1f802ed1d9553dd17a4b458bb5975b";
     // Replace these destination URLs with your actual target/key pages
-    const DEST_12H_STEP_1 = "https://example.com/key-12h";
-    const DEST_24H_STEP_1 = "https://example.com/key-24h-step1";
-    const DEST_24H_STEP_2 = "https://example.com/key-24h-step2";
+    const DEST_12H_LINK_1 = "https://example.com/key-12h";
+    const DEST_24H_LINK_1 = "https://example.com/key-24h-part1";
+    const DEST_24H_LINK_2 = "https://example.com/key-24h-part2";
 
     let selectedDuration = "12H";
 
@@ -455,12 +393,12 @@
         switcher.classList.add("active-24");
         btn24h.classList.add("active");
         btn12h.classList.remove("active");
-        statusNote.textContent = "Selected plan: 24 Hours (2 Links)";
+        statusNote.textContent = "24h Key selected";
       } else {
         switcher.classList.remove("active-24");
         btn12h.classList.add("active");
         btn24h.classList.remove("active");
-        statusNote.textContent = "Selected plan: 12 Hours (1 Link)";
+        statusNote.textContent = "12h Key selected";
       }
     }
 
@@ -473,8 +411,7 @@
       return `${prefix}${rand}`;
     }
 
-    // Calls vplink.in API and returns the shortened URL (with safe fallback if browser blocks CORS)
-    async function createVpLink(destinationUrl, alias) {
+    async function getVpLink(destinationUrl, alias) {
       const apiUrl =
         `https://vplink.in/api?api=${encodeURIComponent(VPLINK_API_TOKEN)}` +
         `&url=${encodeURIComponent(destinationUrl)}` +
@@ -491,58 +428,46 @@
           const trimmed = text.trim();
           if (trimmed.startsWith("http")) return trimmed;
         }
-      } catch (err) {
-        // Fallback if CORS blocks direct browser fetch
-      }
+      } catch (_) {}
       return apiUrl;
     }
 
-    async function generateKeyLinks() {
+    async function generateKey() {
       const genBtn = document.getElementById("genBtn");
-      const linksBox = document.getElementById("linksBox");
       const statusNote = document.getElementById("statusNote");
 
       genBtn.disabled = true;
-      genBtn.textContent = "Generating Link...";
-      statusNote.textContent = "Contacting vplink.in API...";
+      genBtn.textContent = "Opening Link...";
+      statusNote.textContent = "Preparing your key link...";
 
-      const targets =
+      const destinations =
         selectedDuration === "24H"
           ? [
-              { label: "24h Key — Link 1", dest: DEST_24H_STEP_1, alias: randomAlias("err24a_") },
-              { label: "24h Key — Link 2", dest: DEST_24H_STEP_2, alias: randomAlias("err24b_") }
+              { dest: DEST_24H_LINK_1, alias: randomAlias("e24a_") },
+              { dest: DEST_24H_LINK_2, alias: randomAlias("e24b_") }
             ]
           : [
-              { label: "12h Key — Link 1", dest: DEST_12H_STEP_1, alias: randomAlias("err12_") }
+              { dest: DEST_12H_LINK_1, alias: randomAlias("e12_") }
             ];
 
-      const results = await Promise.all(
-        targets.map(async (item) => {
-          const shortUrl = await createVpLink(item.dest, item.alias);
-          return { label: item.label, url: shortUrl };
-        })
+      const shortUrls = await Promise.all(
+        destinations.map((item) => getVpLink(item.dest, item.alias))
       );
 
-      linksBox.innerHTML = results
-        .map(
-          (r) => `
-          <a class="link-item" href="${r.url}" target="_blank" rel="noopener noreferrer">
-            <div>
-              <div class="link-label">${r.label}</div>
-              <div class="link-url">${r.url}</div>
-            </div>
-            <span class="link-badge">Open</span>
-          </a>`
-        )
-        .join("");
+      // Open link 1 directly in the current tab
+      window.location.href = shortUrls[0];
 
-      statusNote.textContent =
-        selectedDuration === "24H"
-          ? "24h Key generated: 2 links ready"
-          : "12h Key generated: 1 link ready";
+      // For 24h key, also trigger link 2 in a new tab
+      if (shortUrls[1]) {
+        window.open(shortUrls[1], "_blank", "noopener,noreferrer");
+      }
 
-      genBtn.disabled = false;
-      genBtn.textContent = "Generate Key";
+      setTimeout(() => {
+        genBtn.disabled = false;
+        genBtn.textContent = "Generate Key";
+        statusNote.textContent =
+          selectedDuration === "24H" ? "Opened 24h key links" : "Opened 12h key link";
+      }, 1500);
     }
   </script>
 </body>
